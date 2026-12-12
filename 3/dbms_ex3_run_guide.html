@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DBMS Ex 3: Aggregate Functions, how to run</title>
+<style>
+  :root{--bg:#f6f8fb;--card:#fff;--text:#1b2430;--muted:#5a6778;--line:#d9e0ea;--accent:#0b6e8a;--code:#0f1b2a;--codetext:#e6f1ff}
+  @media (prefers-color-scheme:dark){:root{--bg:#10161e;--card:#18212c;--text:#e8eef6;--muted:#9fb0c3;--line:#2a3645;--accent:#4cc3e0;--code:#0a0f15;--codetext:#d6e8ff}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 "Segoe UI",system-ui,sans-serif;padding:24px 16px}
+  main{max-width:760px;margin:0 auto}
+  h1{font-size:1.6rem;margin:0 0 4px}
+  .sub{color:var(--muted);margin:0 0 24px}
+  section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:14px}
+  h2{font-size:1.05rem;margin:0 0 8px;color:var(--accent)}
+  pre{background:var(--code);color:var(--codetext);padding:12px 14px;border-radius:8px;overflow-x:auto;margin:8px 0;font:14px/1.5 Consolas,monospace}
+  button{background:var(--accent);color:#fff;border:0;border-radius:6px;padding:4px 10px;font-size:.8rem;cursor:pointer;margin-bottom:4px}
+  button:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+  ul,ol{margin:6px 0 0;padding-left:22px}
+  li{margin:4px 0}
+  code{font-family:Consolas,monospace;background:var(--line);padding:1px 5px;border-radius:4px;font-size:.9em}
+  table{border-collapse:collapse;width:100%;margin:8px 0;font-size:.92rem}
+  th,td{border:1px solid var(--line);padding:6px 8px;text-align:left}
+  th{background:var(--line)}
+  .ok{color:#1a9a55;font-weight:600}
+</style>
+</head>
+<body>
+<main>
+  <h1>DBMS Ex 3: Aggregate functions</h1>
+  <p class="sub">MySQL Workbench. Fresh database <code>Lab3DB</code> with table <code>Employee3</code>. COUNT, SUM, AVG, MAX, MIN with GROUP BY and HAVING.</p>
+
+  <section>
+    <h2>1. Before you start</h2>
+    <ul>
+      <li>Your record uses Oracle (<code>NUMBER</code>, <code>VARCHAR2</code>). This guide uses the MySQL version.</li>
+      <li>This uses a new database <code>Lab3DB</code> and table <code>Employee3</code>, so it does not touch Ex 1 or Ex 2.</li>
+      <li>In your record, the SELECT * output shows Arun's salary as 3000 and Priya's as 5000. The INSERT commands say 30000 and 50000, and the totals match those, so the output is a typing slip. Use 30000 and 50000.</li>
+      <li>MySQL shows AVG with 6 decimals (for example 42125.000000). The values are the same as your record.</li>
+      <li>MySQL may list the departments in a different order from your record. Both are correct.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>2. Open a new query tab</h2>
+    <p>In Workbench, click the <b>SQL+</b> icon (Create a new SQL tab for executing queries).</p>
+  </section>
+
+  <section>
+    <h2>3. Create the database, table and records</h2>
+    <p>Paste all of it and run it with the lightning bolt icon (or <code>Ctrl+Shift+Enter</code>).</p>
+    <button onclick="copy(this)">Copy</button>
+<pre>CREATE DATABASE Lab3DB;
+USE Lab3DB;
+
+CREATE TABLE Employee3
+(
+    Emp_ID INT PRIMARY KEY,
+    Emp_Name VARCHAR(30),
+    Department VARCHAR(20),
+    Salary DECIMAL(10,2),
+    Experience INT
+);
+
+INSERT INTO Employee3 VALUES (101, 'Arun', 'HR', 30000, 3);
+INSERT INTO Employee3 VALUES (102, 'Priya', 'IT', 50000, 5);
+INSERT INTO Employee3 VALUES (103, 'Kavin', 'IT', 45000, 4);
+INSERT INTO Employee3 VALUES (104, 'Divya', 'HR', 35000, 6);
+INSERT INTO Employee3 VALUES (105, 'Rahul', 'Sales', 40000, 3);
+INSERT INTO Employee3 VALUES (106, 'Meena', 'Sales', 45000, 5);
+INSERT INTO Employee3 VALUES (107, 'Vijay', 'IT', 60000, 7);
+INSERT INTO Employee3 VALUES (108, 'Anu', 'HR', 32000, 2);
+
+COMMIT;</pre>
+  </section>
+
+  <section>
+    <h2>4. Display the table</h2>
+    <p>Run each query one at a time (click inside the line, then press <code>Ctrl+Enter</code>) and take a screenshot of each result.</p>
+    <button onclick="copy(this)">Copy</button>
+<pre>SELECT * FROM Employee3;</pre>
+<pre>101 | Arun  | HR    | 30000.00 | 3
+102 | Priya | IT    | 50000.00 | 5
+103 | Kavin | IT    | 45000.00 | 4
+104 | Divya | HR    | 35000.00 | 6
+105 | Rahul | Sales | 40000.00 | 3
+106 | Meena | Sales | 45000.00 | 5
+107 | Vijay | IT    | 60000.00 | 7
+108 | Anu   | HR    | 32000.00 | 2</pre>
+  </section>
+
+  <section>
+    <h2>5. COUNT, SUM, AVG, MAX, MIN</h2>
+    <button onclick="copy(this)">Copy</button>
+<pre>SELECT COUNT(*) AS Total_Employees FROM Employee3;
+SELECT SUM(Salary) AS Total_Salary FROM Employee3;
+SELECT AVG(Salary) AS Average_Salary FROM Employee3;
+SELECT MAX(Salary) AS Highest_Salary FROM Employee3;
+SELECT MIN(Salary) AS Lowest_Salary FROM Employee3;</pre>
+<pre>Total_Employees   8
+Total_Salary      337000.00
+Average_Salary    42125.000000
+Highest_Salary    60000.00
+Lowest_Salary     30000.00</pre>
+  </section>
+
+  <section>
+    <h2>6. GROUP BY</h2>
+    <button onclick="copy(this)">Copy</button>
+<pre>SELECT Department, COUNT(*) AS Total_Employees
+FROM Employee3
+GROUP BY Department;
+
+SELECT Department, AVG(Salary) AS Average_Salary
+FROM Employee3
+GROUP BY Department;
+
+SELECT Department, MAX(Salary) AS Highest_Salary, MIN(Salary) AS Lowest_Salary
+FROM Employee3
+GROUP BY Department;</pre>
+<pre>Total_Employees        Average_Salary             Highest / Lowest
+IT     3               IT     51666.666667        IT     60000.00 | 45000.00
+HR     3               HR     32333.333333        HR     35000.00 | 30000.00
+Sales  2               Sales  42500.000000        Sales  45000.00 | 40000.00</pre>
+  </section>
+
+  <section>
+    <h2>7. HAVING</h2>
+    <button onclick="copy(this)">Copy</button>
+<pre>SELECT Department, COUNT(*) AS Total_Employees
+FROM Employee3
+GROUP BY Department
+HAVING COUNT(*) &gt; 2;
+
+SELECT Department, AVG(Salary) AS Average_Salary
+FROM Employee3
+GROUP BY Department
+HAVING AVG(Salary) &gt; 40000;</pre>
+<pre>COUNT(*) &gt; 2             AVG(Salary) &gt; 40000
+IT   3                   IT     51666.666667
+HR   3                   Sales  42500.000000</pre>
+  </section>
+
+  <section>
+    <h2>8. GROUP BY with multiple aggregate functions</h2>
+    <button onclick="copy(this)">Copy</button>
+<pre>SELECT Department,
+       COUNT(*) AS Total_Employees,
+       SUM(Salary) AS Total_Salary,
+       AVG(Salary) AS Average_Salary,
+       MAX(Salary) AS Highest_Salary,
+       MIN(Salary) AS Lowest_Salary
+FROM Employee3
+GROUP BY Department
+HAVING AVG(Salary) &gt; 30000;</pre>
+<pre>Department | Total_Employees | Total_Salary | Average_Salary | Highest_Salary | Lowest_Salary
+IT         | 3               | 155000.00    | 51666.666667   | 60000.00       | 45000.00
+HR         | 3               | 97000.00     | 32333.333333   | 35000.00       | 30000.00
+Sales      | 2               | 85000.00     | 42500.000000   | 45000.00       | 40000.00</pre>
+    <p class="ok">All three departments pass because every average is above 30000.</p>
+  </section>
+
+  <section>
+    <h2>9. Check that it is separate</h2>
+    <button onclick="copy(this)">Copy</button>
+<pre>SHOW DATABASES;
+USE Lab3DB;
+SHOW TABLES;</pre>
+    <p><code>SHOW TABLES</code> shows only <code>employee3</code>.</p>
+  </section>
+
+  <section>
+    <h2>If you get an error</h2>
+    <ul>
+      <li><b>Database 'lab3db' already exists:</b> you ran the script twice. Run <code>DROP DATABASE Lab3DB;</code> and run the script again.</li>
+      <li><b>Duplicate entry '101' for key 'PRIMARY':</b> the inserts ran twice. Drop the database and run again.</li>
+      <li><b>No database selected:</b> run <code>USE Lab3DB;</code> first.</li>
+      <li><b>Column 'Department' is not in GROUP BY:</b> every non-aggregate column in SELECT must also be in GROUP BY.</li>
+      <li><b>Invalid use of group function:</b> aggregate functions like AVG go in HAVING, not in WHERE.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Viva points</h2>
+    <ul>
+      <li><b>COUNT(*):</b> counts the rows. <b>SUM:</b> total of a column. <b>AVG:</b> average. <b>MAX / MIN:</b> highest and lowest value.</li>
+      <li><b>GROUP BY:</b> splits the rows into groups (here by department) and applies the aggregate function to each group separately.</li>
+      <li><b>HAVING:</b> filters the groups after grouping, so it can use aggregate functions.</li>
+      <li><b>WHERE vs HAVING:</b> WHERE filters individual rows before grouping and cannot use aggregates. HAVING filters groups after grouping.</li>
+      <li><b>AS:</b> gives a column a readable alias name in the output.</li>
+      <li>Aggregate functions ignore NULL values, except <code>COUNT(*)</code>, which counts all rows.</li>
+    </ul>
+  </section>
+</main>
+<script>
+function copy(btn){
+  var text = btn.nextElementSibling.innerText;
+  if(navigator.clipboard){
+    navigator.clipboard.writeText(text).then(function(){
+      btn.textContent = "Copied";
+      setTimeout(function(){ btn.textContent = "Copy"; }, 1500);
+    }, function(){ btn.textContent = "Select and copy manually"; });
+  }
+}
+</script>
+</body>
+</html>

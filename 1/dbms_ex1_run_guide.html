@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DBMS Ex 1: Student Management, how to run</title>
+<style>
+  :root{--bg:#f6f8fb;--card:#fff;--text:#1b2430;--muted:#5a6778;--line:#d9e0ea;--accent:#0b6e8a;--code:#0f1b2a;--codetext:#e6f1ff}
+  @media (prefers-color-scheme:dark){:root{--bg:#10161e;--card:#18212c;--text:#e8eef6;--muted:#9fb0c3;--line:#2a3645;--accent:#4cc3e0;--code:#0a0f15;--codetext:#d6e8ff}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 "Segoe UI",system-ui,sans-serif;padding:24px 16px}
+  main{max-width:760px;margin:0 auto}
+  h1{font-size:1.6rem;margin:0 0 4px}
+  .sub{color:var(--muted);margin:0 0 24px}
+  section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:14px}
+  h2{font-size:1.05rem;margin:0 0 8px;color:var(--accent)}
+  pre{background:var(--code);color:var(--codetext);padding:12px 14px;border-radius:8px;overflow-x:auto;margin:8px 0;font:14px/1.5 Consolas,monospace}
+  button{background:var(--accent);color:#fff;border:0;border-radius:6px;padding:4px 10px;font-size:.8rem;cursor:pointer;margin-bottom:4px}
+  button:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+  ul,ol{margin:6px 0 0;padding-left:22px}
+  li{margin:4px 0}
+  code{font-family:Consolas,monospace;background:var(--line);padding:1px 5px;border-radius:4px;font-size:.9em}
+  table{border-collapse:collapse;width:100%;margin:8px 0;font-size:.92rem}
+  th,td{border:1px solid var(--line);padding:6px 8px;text-align:left}
+  th{background:var(--line)}
+  .wrap{overflow-x:auto}
+  .ok{color:#1a9a55;font-weight:600}
+</style>
+</head>
+<body>
+<main>
+  <h1>DBMS Ex 1: Student Management System</h1>
+  <p class="sub">MySQL Workbench. Database: <code>StudentManagement</code>. Tables: Department, Student66, Course, Enrollment.</p>
+
+  <section>
+    <h2>1. Before you start</h2>
+    <ul>
+      <li>Your record uses Oracle (<code>VARCHAR2</code>, <code>NUMBER</code>, <code>SYSDATE</code>). This guide uses the MySQL version, which has the same tables and constraints.</li>
+      <li>Fixed from the record: <code>Course_Name</code> is now <code>VARCHAR(50)</code> because "Database Management Systems" is longer than 25 characters. Student 104 is inserted before it is used in Enrollment. <code>Commmerce</code> is corrected to <code>Commerce</code>.</li>
+      <li>MySQL must be version 8.0.16 or newer for CHECK constraints to work. Check with <code>SELECT VERSION();</code></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>2. Open a new query tab</h2>
+    <p>In Workbench, click the <b>SQL+</b> icon (Create a new SQL tab for executing queries).</p>
+  </section>
+
+  <section>
+    <h2>3. Paste and run the whole script</h2>
+    <p>Paste all of it, then click the lightning bolt icon (or press <code>Ctrl+Shift+Enter</code>).</p>
+    <button onclick="copy(this)">Copy</button>
+<pre>CREATE DATABASE StudentManagement;
+USE StudentManagement;
+
+CREATE TABLE Department
+(
+    Department_ID INT PRIMARY KEY,
+    Department_Name VARCHAR(25) NOT NULL UNIQUE
+);
+
+CREATE TABLE Student66
+(
+    Student_ID INT PRIMARY KEY,
+    Student_Name VARCHAR(100) NOT NULL,
+    Email VARCHAR(25) UNIQUE,
+    Phone VARCHAR(10) UNIQUE,
+    Gender CHAR(1) CHECK (Gender IN ('M', 'F', 'O')),
+    Age INT CHECK (Age &gt;= 17),
+    Department_ID INT NOT NULL,
+    CONSTRAINT FK_Student_Department
+        FOREIGN KEY (Department_ID)
+        REFERENCES Department(Department_ID)
+);
+
+CREATE TABLE Course
+(
+    Course_ID INT PRIMARY KEY,
+    Course_Name VARCHAR(50) NOT NULL UNIQUE,
+    Credits INT CHECK (Credits BETWEEN 1 AND 6),
+    Department_ID INT NOT NULL,
+    CONSTRAINT FK_Course_Department
+        FOREIGN KEY (Department_ID)
+        REFERENCES Department(Department_ID)
+);
+
+CREATE TABLE Enrollment
+(
+    Enrollment_ID INT PRIMARY KEY,
+    Student_ID INT NOT NULL,
+    Course_ID INT NOT NULL,
+    Enrollment_Date DATE NOT NULL,
+    Grade CHAR(2) CHECK (Grade IN ('A', 'B', 'C', 'D', 'F')),
+    CONSTRAINT FK_Enrollment_Student
+        FOREIGN KEY (Student_ID)
+        REFERENCES Student66(Student_ID),
+    CONSTRAINT FK_Enrollment_Course
+        FOREIGN KEY (Course_ID)
+        REFERENCES Course(Course_ID),
+    CONSTRAINT UQ_Student_Course UNIQUE (Student_ID, Course_ID)
+);
+
+INSERT INTO Department VALUES (1, 'Computer Science');
+INSERT INTO Department VALUES (2, 'Commerce');
+
+INSERT INTO Student66 VALUES (101, 'kavi', 'kavi@gmail.com', '9876543210', 'F', 22, 1);
+INSERT INTO Student66 VALUES (102, 'sita', 'sita@gmail.com', '9876511120', 'F', 23, 1);
+INSERT INTO Student66 VALUES (104, 'ravi', 'ravi@gmail.com', '9876522230', 'M', 21, 2);
+
+INSERT INTO Course VALUES (201, 'Database Management Systems', 4, 1);
+INSERT INTO Course VALUES (202, 'Finance', 4, 2);
+
+INSERT INTO Enrollment VALUES (1, 101, 201, CURDATE(), 'A');
+INSERT INTO Enrollment VALUES (2, 102, 202, CURDATE(), 'B');
+INSERT INTO Enrollment VALUES (3, 104, 202, STR_TO_DATE('17-09-2026', '%d-%m-%Y'), 'B');
+
+COMMIT;</pre>
+    <div class="wrap">
+    <table>
+      <tr><th>Oracle</th><th>MySQL</th></tr>
+      <tr><td><code>NUMBER</code></td><td><code>INT</code></td></tr>
+      <tr><td><code>VARCHAR2</code></td><td><code>VARCHAR</code></td></tr>
+      <tr><td><code>SYSDATE</code></td><td><code>CURDATE()</code></td></tr>
+      <tr><td><code>TO_DATE(..., 'DD-MM-YYYY')</code></td><td><code>STR_TO_DATE(..., '%d-%m-%Y')</code></td></tr>
+    </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>4. Check the structure (DESC)</h2>
+    <p>Run these one at a time. Each shows its result in a grid below the editor.</p>
+    <button onclick="copy(this)">Copy</button>
+<pre>DESC Department;
+DESC Student66;
+DESC Course;
+DESC Enrollment;</pre>
+  </section>
+
+  <section>
+    <h2>5. Display the records</h2>
+    <button onclick="copy(this)">Copy</button>
+<pre>SELECT * FROM Department;
+SELECT * FROM Student66;
+SELECT * FROM Course;
+SELECT * FROM Enrollment;</pre>
+  </section>
+
+  <section>
+    <h2>6. Expected output</h2>
+    <div class="wrap">
+<pre>Department
+Department_ID | Department_Name
+1             | Computer Science
+2             | Commerce
+
+Student66
+Student_ID | Student_Name | Email          | Phone      | Gender | Age | Department_ID
+101        | kavi         | kavi@gmail.com | 9876543210 | F      | 22  | 1
+102        | sita         | sita@gmail.com | 9876511120 | F      | 23  | 1
+104        | ravi         | ravi@gmail.com | 9876522230 | M      | 21  | 2
+
+Course
+Course_ID | Course_Name                 | Credits | Department_ID
+201       | Database Management Systems | 4       | 1
+202       | Finance                     | 4       | 2
+
+Enrollment
+Enrollment_ID | Student_ID | Course_ID | Enrollment_Date | Grade
+1             | 101        | 201       | (today's date)  | A
+2             | 102        | 202       | (today's date)  | B
+3             | 104        | 202       | 2026-09-17      | B</pre>
+    </div>
+    <p class="ok">Take screenshots of the four DESC results and the four SELECT results.</p>
+  </section>
+
+  <section>
+    <h2>If you get an error</h2>
+    <ul>
+      <li><b>Database 'studentmanagement' already exists:</b> you ran the script twice. Run <code>DROP DATABASE StudentManagement;</code> and then run the whole script again.</li>
+      <li><b>Data too long for column:</b> a value is longer than its column size.</li>
+      <li><b>Cannot add or update a child row (foreign key fails):</b> the parent row (department, student or course) was not inserted first.</li>
+      <li><b>Duplicate entry:</b> an INSERT was run twice. Drop the database and run the script again.</li>
+      <li><b>Check constraint is violated:</b> age must be 17 or more, credits 1 to 6, gender M, F or O.</li>
+      <li><b>CHECK rules are ignored:</b> MySQL is older than 8.0.16. Update MySQL.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Viva points</h2>
+    <ul>
+      <li><b>PRIMARY KEY:</b> uniquely identifies each row and cannot be NULL.</li>
+      <li><b>FOREIGN KEY:</b> links a column to the primary key of another table and blocks values that do not exist there.</li>
+      <li><b>NOT NULL:</b> the column must have a value.</li>
+      <li><b>UNIQUE:</b> no two rows can have the same value.</li>
+      <li><b>CHECK:</b> the value must satisfy a condition.</li>
+      <li><b>UNIQUE (Student_ID, Course_ID):</b> a student cannot enroll in the same course twice.</li>
+      <li><b>Enrollment table:</b> connects students and courses (many-to-many).</li>
+      <li><b>COMMIT:</b> saves the changes permanently. <b>DESC:</b> shows column names, types and NULL rules.</li>
+    </ul>
+  </section>
+</main>
+<script>
+function copy(btn){
+  var text = btn.nextElementSibling.innerText;
+  if(navigator.clipboard){
+    navigator.clipboard.writeText(text).then(function(){
+      btn.textContent = "Copied";
+      setTimeout(function(){ btn.textContent = "Copy"; }, 1500);
+    }, function(){ btn.textContent = "Select and copy manually"; });
+  }
+}
+</script>
+</body>
+</html>

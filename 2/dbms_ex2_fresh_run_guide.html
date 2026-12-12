@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DBMS Ex 2 (fresh database): how to run</title>
+<style>
+  :root{--bg:#f6f8fb;--card:#fff;--text:#1b2430;--muted:#5a6778;--line:#d9e0ea;--accent:#0b6e8a;--code:#0f1b2a;--codetext:#e6f1ff}
+  @media (prefers-color-scheme:dark){:root{--bg:#10161e;--card:#18212c;--text:#e8eef6;--muted:#9fb0c3;--line:#2a3645;--accent:#4cc3e0;--code:#0a0f15;--codetext:#d6e8ff}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 "Segoe UI",system-ui,sans-serif;padding:24px 16px}
+  main{max-width:760px;margin:0 auto}
+  h1{font-size:1.6rem;margin:0 0 4px}
+  .sub{color:var(--muted);margin:0 0 24px}
+  section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:14px}
+  h2{font-size:1.05rem;margin:0 0 8px;color:var(--accent)}
+  pre{background:var(--code);color:var(--codetext);padding:12px 14px;border-radius:8px;overflow-x:auto;margin:8px 0;font:14px/1.5 Consolas,monospace}
+  button{background:var(--accent);color:#fff;border:0;border-radius:6px;padding:4px 10px;font-size:.8rem;cursor:pointer;margin-bottom:4px}
+  button:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+  ul,ol{margin:6px 0 0;padding-left:22px}
+  li{margin:4px 0}
+  code{font-family:Consolas,monospace;background:var(--line);padding:1px 5px;border-radius:4px;font-size:.9em}
+  table{border-collapse:collapse;width:100%;margin:8px 0;font-size:.92rem}
+  th,td{border:1px solid var(--line);padding:6px 8px;text-align:left}
+  th{background:var(--line)}
+  .ok{color:#1a9a55;font-weight:600}
+</style>
+</head>
+<body>
+<main>
+  <h1>DBMS Ex 2: Insert and retrieve records</h1>
+  <p class="sub">MySQL Workbench. Fresh database <code>Lab2DB</code> with table <code>Studentnew2</code>. It does not touch Ex 1.</p>
+
+  <section>
+    <h2>1. What is different</h2>
+    <table>
+      <tr><th>Item</th><th>Old</th><th>New</th></tr>
+      <tr><td>Database</td><td><code>StudentManagement</code></td><td><code>Lab2DB</code></td></tr>
+      <tr><td>Table</td><td><code>Studentnew</code></td><td><code>Studentnew2</code></td></tr>
+    </table>
+    <p>Venu's email is <code>venu@gmail.com</code>, so the INSERT matches the output.</p>
+  </section>
+
+  <section>
+    <h2>2. Open a new query tab</h2>
+    <p>In Workbench, click the <b>SQL+</b> icon (Create a new SQL tab for executing queries).</p>
+  </section>
+
+  <section>
+    <h2>3. Create the database, table and records</h2>
+    <p>Paste all of it and run it with the lightning bolt icon (or <code>Ctrl+Shift+Enter</code>).</p>
+    <button onclick="copy(this)">Copy</button>
+<pre>CREATE DATABASE Lab2DB;
+USE Lab2DB;
+
+CREATE TABLE Studentnew2
+(
+    RollNo INT PRIMARY KEY,
+    Name VARCHAR(30),
+    Email VARCHAR(50),
+    Gender CHAR(1),
+    Age INT,
+    Department VARCHAR(20),
+    Marks INT
+);
+
+INSERT INTO Studentnew2 VALUES (101, 'Arun', 'arun@gmail.com', 'M', 20, 'CS', 85);
+INSERT INTO Studentnew2 VALUES (102, 'Kavin', 'kavin@gmail.com', 'M', 21, 'CS', 90);
+INSERT INTO Studentnew2 VALUES (103, 'Priya', 'priya@gmail.com', 'F', 20, 'IT', 88);
+INSERT INTO Studentnew2 VALUES (104, 'Divya', 'divya@gmail.com', 'F', 22, 'CS', 95);
+INSERT INTO Studentnew2 VALUES (105, 'Venu', 'venu@gmail.com', 'M', 21, 'IT', 78);
+
+COMMIT;</pre>
+  </section>
+
+  <section>
+    <h2>4. Display all records</h2>
+    <p>Run each query one at a time (click inside the line, then press <code>Ctrl+Enter</code>) and take a screenshot of each result.</p>
+    <button onclick="copy(this)">Copy</button>
+<pre>SELECT * FROM Studentnew2;</pre>
+<pre>101 | Arun  | arun@gmail.com  | M | 20 | CS | 85
+102 | Kavin | kavin@gmail.com | M | 21 | CS | 90
+103 | Priya | priya@gmail.com | F | 20 | IT | 88
+104 | Divya | divya@gmail.com | F | 22 | CS | 95
+105 | Venu  | venu@gmail.com  | M | 21 | IT | 78</pre>
+  </section>
+
+  <section>
+    <h2>5. WHERE</h2>
+    <button onclick="copy(this)">Copy</button>
+<pre>SELECT * FROM Studentnew2 WHERE Department = 'CS';
+SELECT Name, Marks FROM Studentnew2 WHERE Marks &gt; 85;</pre>
+<pre>Department = 'CS'
+101 | Arun  | arun@gmail.com  | M | 20 | CS | 85
+102 | Kavin | kavin@gmail.com | M | 21 | CS | 90
+104 | Divya | divya@gmail.com | F | 22 | CS | 95
+
+Marks &gt; 85
+Kavin | 90
+Priya | 88
+Divya | 95</pre>
+  </section>
+
+  <section>
+    <h2>6. ORDER BY</h2>
+    <button onclick="copy(this)">Copy</button>
+<pre>SELECT Name, Marks FROM Studentnew2 ORDER BY Marks ASC;
+SELECT Name, Marks FROM Studentnew2 ORDER BY Marks DESC;</pre>
+<pre>ASC                  DESC
+Venu  | 78           Divya | 95
+Arun  | 85           Kavin | 90
+Priya | 88           Priya | 88
+Kavin | 90           Arun  | 85
+Divya | 95           Venu  | 78</pre>
+  </section>
+
+  <section>
+    <h2>7. DISTINCT</h2>
+    <button onclick="copy(this)">Copy</button>
+<pre>SELECT DISTINCT Department FROM Studentnew2;
+SELECT DISTINCT Age FROM Studentnew2;</pre>
+<pre>Department      Age
+CS              20
+IT              21
+                22</pre>
+    <p class="ok">MySQL may show IT before CS. That is fine, because DISTINCT does not promise an order. Add ORDER BY to fix the order.</p>
+  </section>
+
+  <section>
+    <h2>8. Check that it is separate</h2>
+    <button onclick="copy(this)">Copy</button>
+<pre>SHOW DATABASES;
+USE Lab2DB;
+SHOW TABLES;</pre>
+    <p><code>SHOW DATABASES</code> lists both <code>StudentManagement</code> and <code>Lab2DB</code>. <code>SHOW TABLES</code> shows only <code>studentnew2</code>.</p>
+  </section>
+
+  <section>
+    <h2>If you get an error</h2>
+    <ul>
+      <li><b>Database 'lab2db' already exists:</b> you ran the script twice. Run <code>DROP DATABASE Lab2DB;</code> and run the script again.</li>
+      <li><b>Duplicate entry '101' for key 'PRIMARY':</b> the inserts ran twice. Drop the database and run again.</li>
+      <li><b>No database selected:</b> run <code>USE Lab2DB;</code> first.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Viva points</h2>
+    <ul>
+      <li><b>INSERT INTO:</b> adds a new row to a table.</li>
+      <li><b>SELECT *:</b> retrieves all columns. <code>SELECT Name, Marks</code> retrieves only those columns.</li>
+      <li><b>WHERE:</b> filters rows by a condition.</li>
+      <li><b>ORDER BY:</b> sorts the result. ASC is smallest first (default), DESC is largest first.</li>
+      <li><b>DISTINCT:</b> removes duplicate values so each value appears once.</li>
+      <li><b>COMMIT:</b> saves the changes permanently.</li>
+    </ul>
+  </section>
+</main>
+<script>
+function copy(btn){
+  var text = btn.nextElementSibling.innerText;
+  if(navigator.clipboard){
+    navigator.clipboard.writeText(text).then(function(){
+      btn.textContent = "Copied";
+      setTimeout(function(){ btn.textContent = "Copy"; }, 1500);
+    }, function(){ btn.textContent = "Select and copy manually"; });
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DBMS Ex 5: Subqueries and Views, how to run</title>
+<style>
+  :root{--bg:#f6f8fb;--card:#fff;--text:#1b2430;--muted:#5a6778;--line:#d9e0ea;--accent:#0b6e8a;--code:#0f1b2a;--codetext:#e6f1ff}
+  @media (prefers-color-scheme:dark){:root{--bg:#10161e;--card:#18212c;--text:#e8eef6;--muted:#9fb0c3;--line:#2a3645;--accent:#4cc3e0;--code:#0a0f15;--codetext:#d6e8ff}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 "Segoe UI",system-ui,sans-serif;padding:24px 16px}
+  main{max-width:760px;margin:0 auto}
+  h1{font-size:1.6rem;margin:0 0 4px}
+  .sub{color:var(--muted);margin:0 0 24px}
+  section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:14px}
+  h2{font-size:1.05rem;margin:0 0 8px;color:var(--accent)}
+  pre{background:var(--code);color:var(--codetext);padding:12px 14px;border-radius:8px;overflow-x:auto;margin:8px 0;font:14px/1.5 Consolas,monospace}
+  button{background:var(--accent);color:#fff;border:0;border-radius:6px;padding:4px 10px;font-size:.8rem;cursor:pointer;margin-bottom:4px}
+  button:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+  ul,ol{margin:6px 0 0;padding-left:22px}
+  li{margin:4px 0}
+  code{font-family:Consolas,monospace;background:var(--line);padding:1px 5px;border-radius:4px;font-size:.9em}
+  table{border-collapse:collapse;width:100%;margin:8px 0;font-size:.92rem}
+  th,td{border:1px solid var(--line);padding:6px 8px;text-align:left}
+  th{background:var(--line)}
+  .ok{color:#1a9a55;font-weight:600}
+</style>
+</head>
+<body>
+<main>
+  <h1>DBMS Ex 5: Subqueries and views</h1>
+  <p class="sub">MySQL Workbench. Fresh database <code>Lab5DB</code> with table <code>Student5</code>. Non-correlated and correlated subqueries, and views.</p>
+
+  <section>
+    <h2>1. Before you start</h2>
+    <ul>
+      <li>Your record uses Oracle (<code>NUMBER</code>, <code>VARCHAR2</code>). This guide uses the MySQL version.</li>
+      <li>This uses a new database <code>Lab5DB</code> and table <code>Student5</code>, so it does not touch the earlier experiments.</li>
+      <li>In your record, the SELECT * output shows <code>A RJUN</code> with a space. The name is <code>ARJUN</code>.</li>
+      <li>MySQL lists rows in Student_ID order (1001, 1008, 1010 ...), not in the order you inserted them. Your results have the same rows, just in a different order. That is fine.</li>
+      <li>The overall average is 84.25 (674 total marks, 8 students). That is why JASMINE (84) is below average in the non-correlated query.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>2. Open a new query tab</h2>
+    <p>In Workbench, click the <b>SQL+</b> icon (Create a new SQL tab for executing queries).</p>
+  </section>
+
+  <section>
+    <h2>3. Create the database, table and records</h2>
+    <p>Paste all of it and run it with the lightning bolt icon (or <code>Ctrl+Shift+Enter</code>).</p>
+    <button onclick="copy(this)">Copy</button>
+<pre>CREATE DATABASE Lab5DB;
+USE Lab5DB;
+
+CREATE TABLE Student5
+(
+    Student_ID INT PRIMARY KEY,
+    Student_Name VARCHAR(30),
+    Department VARCHAR(20),
+    Marks INT
+);
+
+INSERT INTO Student5 VALUES (1001, 'Aruna', 'MCA', 75);
+INSERT INTO Student5 VALUES (1010, 'KAVYA', 'MBA', 85);
+INSERT INTO Student5 VALUES (2102, 'PRIYA', 'MSC', 68);
+INSERT INTO Student5 VALUES (2000, 'RAVI', 'MCA', 92);
+INSERT INTO Student5 VALUES (1008, 'ROJA', 'MBA', 86);
+INSERT INTO Student5 VALUES (1050, 'ADITYA', 'MBA', 96);
+INSERT INTO Student5 VALUES (2010, 'ARJUN', 'MCA', 88);
+INSERT INTO Student5 VALUES (2110, 'JASMINE', 'MSC', 84);
+
+COMMIT;</pre>
+  </section>
+
+  <section>
+    <h2>4. Describe and display the table</h2>
+    <p>Run each query one at a time (click inside the line, then press <code>Ctrl+Enter</code>) and take a screenshot of each result.</p>
+    <button onclick="copy(this)">Copy</button>
+<pre>DESC Student5;
+SELECT * FROM Student5;</pre>
+<pre>1001 | Aruna   | MCA | 75
+1008 | ROJA    | MBA | 86
+1010 | KAVYA   | MBA | 85
+1050 | ADITYA  | MBA | 96
+2000 | RAVI    | MCA | 92
+2010 | ARJUN   | MCA | 88
+2102 | PRIYA   | MSC | 68
+2110 | JASMINE | MSC | 84
+(8 rows)</pre>
+  </section>
+
+  <section>
+    <h2>5. Average marks</h2>
+    <button onclick="copy(this)">Copy</button>
+<pre>SELECT AVG(Marks) AS Overall_Average FROM Student5;
+
+SELECT Department, AVG(Marks) AS Department_Average
+FROM Student5
+GROUP BY Department;</pre>
+<pre>Overall_Average
+84.2500
+
+Department | Department_Average
+MCA        | 85.0000
+MBA        | 89.0000
+MSC        | 76.0000</pre>
+    <p>These averages explain the next two queries.</p>
+  </section>
+
+  <section>
+    <h2>6. Non-correlated subquery</h2>
+    <p>The inner query runs once and gives 84.25. The outer query then keeps the students above it.</p>
+    <button onclick="copy(this)">Copy</button>
+<pre>SELECT Student_ID, Student_Name, Department, Marks
+FROM Student5
+WHERE Marks &gt; (SELECT AVG(Marks) FROM Student5);</pre>
+<pre>1008 | ROJA    | MBA | 86
+1010 | KAVYA   | MBA | 85
+1050 | ADITYA  | MBA | 96
+2000 | RAVI    | MCA | 92
+2010 | ARJUN   | MCA | 88
+(5 rows)</pre>
+  </section>
+
+  <section>
+    <h2>7. Correlated subquery</h2>
+    <p>The inner query runs again for each student and uses that student's own department (<code>S2.Department = S1.Department</code>). So each student is compared with the average of their own department.</p>
+    <button onclick="copy(this)">Copy</button>
+<pre>SELECT S1.Student_ID, S1.Student_Name, S1.Department, S1.Marks
+FROM Student5 S1
+WHERE S1.Marks &gt; (SELECT AVG(S2.Marks)
+                  FROM Student5 S2
+                  WHERE S2.Department = S1.Department);</pre>
+<pre>1050 | ADITYA  | MBA | 96
+2000 | RAVI    | MCA | 92
+2010 | ARJUN   | MCA | 88
+2110 | JASMINE | MSC | 84
+(4 rows)</pre>
+    <p class="ok">RAVI (92) and ARJUN (88) beat the MCA average of 85, ADITYA (96) beats the MBA average of 89, and JASMINE (84) beats the MSC average of 76.</p>
+  </section>
+
+  <section>
+    <h2>8. Create the views</h2>
+    <button onclick="copy(this)">Copy</button>
+<pre>CREATE VIEW Students_Above_Average AS
+SELECT Student_ID, Student_Name, Department, Marks
+FROM Student5
+WHERE Marks &gt; (SELECT AVG(Marks) FROM Student5);
+
+CREATE VIEW Students_Below_Average AS
+SELECT Student_ID, Student_Name, Department, Marks
+FROM Student5
+WHERE Marks &lt; (SELECT AVG(Marks) FROM Student5);
+
+CREATE VIEW MCA_Student AS
+SELECT Student_ID, Student_Name, Department, Marks
+FROM Student5
+WHERE Department = 'MCA';</pre>
+  </section>
+
+  <section>
+    <h2>9. Display the views</h2>
+    <button onclick="copy(this)">Copy</button>
+<pre>SELECT * FROM Students_Above_Average;
+SELECT * FROM Students_Below_Average;
+SELECT * FROM MCA_Student;</pre>
+<pre>Students_Above_Average        Students_Below_Average        MCA_Student
+1008 | ROJA   | MBA | 86       1001 | Aruna   | MCA | 75     1001 | Aruna | MCA | 75
+1010 | KAVYA  | MBA | 85       2102 | PRIYA   | MSC | 68     2000 | RAVI  | MCA | 92
+1050 | ADITYA | MBA | 96       2110 | JASMINE | MSC | 84     2010 | ARJUN | MCA | 88
+2000 | RAVI   | MCA | 92
+2010 | ARJUN  | MCA | 88</pre>
+    <p>To list your views, run <code>SHOW FULL TABLES WHERE Table_type = 'VIEW';</code></p>
+  </section>
+
+  <section>
+    <h2>10. Check that it is separate</h2>
+    <button onclick="copy(this)">Copy</button>
+<pre>SHOW DATABASES;
+USE Lab5DB;
+SHOW TABLES;</pre>
+    <p><code>SHOW TABLES</code> shows <code>student5</code> and the three views.</p>
+  </section>
+
+  <section>
+    <h2>If you get an error</h2>
+    <ul>
+      <li><b>Database 'lab5db' already exists:</b> you ran the script twice. Run <code>DROP DATABASE Lab5DB;</code> and run the script again. This also removes the views.</li>
+      <li><b>Table 'student5' already exists / Duplicate entry '1001':</b> the script ran twice. Drop the database and run again.</li>
+      <li><b>Table 'xxx.students_above_average' already exists:</b> the view was created twice. Run <code>DROP VIEW Students_Above_Average;</code> and create it again.</li>
+      <li><b>No database selected:</b> run <code>USE Lab5DB;</code> first.</li>
+      <li><b>Subquery returns more than 1 row:</b> a subquery used with <code>&gt;</code> must return a single value, like one AVG.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Viva points</h2>
+    <ul>
+      <li><b>Subquery:</b> a query written inside another query, usually in the WHERE clause.</li>
+      <li><b>Non-correlated subquery:</b> the inner query is independent. It runs once and passes its result to the outer query.</li>
+      <li><b>Correlated subquery:</b> the inner query uses a column from the outer query (<code>S1.Department</code>), so it runs again for each row of the outer query.</li>
+      <li><b>View:</b> a saved query that works like a virtual table. It stores no data of its own and always shows the current data of the base table.</li>
+      <li><b>CREATE VIEW:</b> creates it. <b>DROP VIEW:</b> removes it, and the table is not affected.</li>
+      <li><b>Uses of views:</b> hide complex queries, show only selected rows and columns, and give security.</li>
+      <li><b>Table alias (S1, S2):</b> a short name that lets the same table be used twice in one query.</li>
+    </ul>
+  </section>
+</main>
+<script>
+function copy(btn){
+  var text = btn.nextElementSibling.innerText;
+  if(navigator.clipboard){
+    navigator.clipboard.writeText(text).then(function(){
+      btn.textContent = "Copied";
+      setTimeout(function(){ btn.textContent = "Copy"; }, 1500);
+    }, function(){ btn.textContent = "Select and copy manually"; });
+  }
+}
+</script>
+</body>
+</html>

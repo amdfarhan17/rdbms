@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DBMS Ex 9: Transactions, how to run</title>
+<style>
+  :root{--bg:#f6f8fb;--card:#fff;--text:#1b2430;--muted:#5a6778;--line:#d9e0ea;--accent:#0b6e8a;--code:#0f1b2a;--codetext:#e6f1ff;--warn:#b45309}
+  @media (prefers-color-scheme:dark){:root{--bg:#10161e;--card:#18212c;--text:#e8eef6;--muted:#9fb0c3;--line:#2a3645;--accent:#4cc3e0;--code:#0a0f15;--codetext:#d6e8ff;--warn:#fbbf24}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 "Segoe UI",system-ui,sans-serif;padding:24px 16px}
+  main{max-width:760px;margin:0 auto}
+  h1{font-size:1.6rem;margin:0 0 4px}
+  .sub{color:var(--muted);margin:0 0 24px}
+  section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:14px}
+  h2{font-size:1.05rem;margin:0 0 8px;color:var(--accent)}
+  pre{background:var(--code);color:var(--codetext);padding:12px 14px;border-radius:8px;overflow-x:auto;margin:8px 0;font:14px/1.5 Consolas,monospace}
+  button{background:var(--accent);color:#fff;border:0;border-radius:6px;padding:4px 10px;font-size:.8rem;cursor:pointer;margin-bottom:4px}
+  button:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+  ul,ol{margin:6px 0 0;padding-left:22px}
+  li{margin:4px 0}
+  code{font-family:Consolas,monospace;background:var(--line);padding:1px 5px;border-radius:4px;font-size:.9em}
+  table{border-collapse:collapse;width:100%;margin:8px 0;font-size:.92rem}
+  th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+  th{background:var(--line)}
+  .ok{color:#1a9a55;font-weight:600}
+  .warn{color:var(--warn);font-weight:600}
+</style>
+</head>
+<body>
+<main>
+  <h1>DBMS Ex 9: COMMIT, ROLLBACK and SAVEPOINT</h1>
+  <p class="sub">MySQL Workbench. Fresh database <code>Lab9DB</code> with table <code>Bank9</code> and procedure <code>Transfer_Money9</code>.</p>
+
+  <section>
+    <h2>1. Before you start</h2>
+    <ul>
+      <li class="warn">Your record uses Oracle SQL*Plus and PL/SQL. MySQL has the same transaction commands, but a few things change:</li>
+    </ul>
+    <table>
+      <tr><th>Oracle (your record)</th><th>MySQL</th></tr>
+      <tr><td>A transaction starts by itself at the first UPDATE</td><td>Type <code>START TRANSACTION;</code> first. Workbench saves every statement at once (autocommit) unless you do this.</td></tr>
+      <tr><td><code>rollback to s2;</code></td><td><code>ROLLBACK TO SAVEPOINT s2;</code></td></tr>
+      <tr><td><code>DECLARE ... BEGIN ... EXCEPTION WHEN OTHERS ... END;</code></td><td>A stored procedure with <code>DECLARE EXIT HANDLER FOR SQLEXCEPTION</code> (MySQL has no anonymous blocks)</td></tr>
+      <tr><td><code>RAISE_APPLICATION_ERROR(-20001, 'msg')</code></td><td><code>SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'msg';</code></td></tr>
+      <tr><td><code>DBMS_OUTPUT.PUT_LINE(...)</code>, <code>SQLERRM</code></td><td><code>SELECT ... AS Message;</code> and <code>GET DIAGNOSTICS ... MESSAGE_TEXT</code></td></tr>
+      <tr><td><code>NUMBER</code>, <code>VARCHAR2</code></td><td><code>INT</code>, <code>DECIMAL</code>, <code>VARCHAR</code></td></tr>
+    </table>
+    <ul>
+      <li class="warn">In your record, the first UPDATE is typed as <code>Balance &ndash; 2000</code> with a long dash. MySQL gives a syntax error for that. Type a normal minus sign: <code>Balance - 2000</code>. The scripts below already use it.</li>
+      <li>Run every step in the <b>same query tab</b>, one statement at a time (click inside the line, then press <code>Ctrl+Enter</code>). A transaction belongs to one connection.</li>
+      <li>Your record shows only a successful transfer. The guide adds a failing transfer (not enough balance) so you can show the error handling and the ROLLBACK.</li>
+      <li>This uses a new database <code>Lab9DB</code>, table <code>Bank9</code> and procedure <code>Transfer_Money9</code>, so it does not touch the earlier experiments.</li>
+      <li>If your lab must be run in Oracle SQL*Plus, ask me for the Oracle steps.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>2. Open a new query tab</h2>
+    <p>In Workbench, click the <b>SQL+</b> icon (Create a new SQL tab for executing queries). Stay in this tab for the whole experiment.</p>
+  </section>
+
+  <section>
+    <h2>3. Create the database, table and records</h2>
+    <p>Paste all of it and run it with the lightning bolt icon (or <code>Ctrl+Shift+Enter</code>).</p>
+    <button onclick="copy(this)">Copy</button>
+<pre>CREATE DATABASE Lab9DB;
+USE Lab9DB;
+
+CREATE TABLE Bank9
+(
+    Acc_No INT PRIMARY KEY,
+    Acc_Name VARCHAR(30),
+    Balance DECIMAL(10,2)
+);
+
+INSERT INTO Bank9 VALUES (101, 'Arun', 10000);
+INSERT INTO Bank9 VALUES (102, 'Priya', 20000);
+INSERT INTO Bank9 VALUES (103, 'Riya', 45000);
+INSERT INTO Bank9 VALUES (104, 'Raju', 45000);
+INSERT INTO Bank9 VALUES (105, 'Ravi', 50000);
+INSERT INTO Bank9 VALUES (106, 'Ashok', 35000);
+
+COMMIT;</pre>
+    <p>Then run these two, one at a time, and take a screenshot of each result:</p>
+    <button onclick="copy(this)">Copy</button>
+<pre>DESC Bank9;
+SELECT * FROM Bank9;</pre>
+<pre>101 | Arun  | 10000.00
+102 | Priya | 20000.00
+103 | Riya  | 45000.00
+104 | Raju  | 45000.00
+105 | Ravi  | 50000.00
+106 | Ashok | 35000.00</pre>
+  </section>
+
+  <section>
+    <h2>4. Part A: SAVEPOINT and COMMIT</h2>
+    <p>Run these one at a time. After each <code>SELECT</code>, take a screenshot.</p>
+    <button onclick="copy(this)">Copy</button>
+<pre>START TRANSACTION;
+
+UPDATE Bank9 SET Balance = Balance - 2000 WHERE Acc_No = 104;
+SAVEPOINT s1;
+SELECT * FROM Bank9;
+
+UPDATE Bank9 SET Balance = Balance + 5000 WHERE Acc_No = 101;
+COMMIT;
+SELECT * FROM Bank9;</pre>
+<pre>First SELECT (104 is reduced)       Second SELECT (101 is increased, saved)
+104 | Raju | 43000.00               101 | Arun | 15000.00
+(other rows unchanged)              104 | Raju | 43000.00
+                                    (other rows unchanged)</pre>
+    <p class="ok">COMMIT saved both changes permanently. It also removed the savepoint s1, so <code>ROLLBACK TO SAVEPOINT s1</code> would now give error 1305.</p>
+  </section>
+
+  <section>
+    <h2>5. Part B: ROLLBACK TO SAVEPOINT and ROLLBACK</h2>
+    <button onclick="copy(this)">Copy</button>
+<pre>START TRANSACTION;
+
+UPDATE Bank9 SET Balance = Balance + 3000 WHERE Acc_No = 102;
+SAVEPOINT s2;
+SELECT * FROM Bank9;
+
+ROLLBACK TO SAVEPOINT s2;
+SELECT * FROM Bank9;
+
+ROLLBACK;
+SELECT * FROM Bank9;</pre>
+<pre>After the UPDATE + SAVEPOINT   After ROLLBACK TO s2     After ROLLBACK
+102 | Priya | 23000.00         102 | Priya | 23000.00   102 | Priya | 20000.00</pre>
+    <p>Nothing was changed after <code>s2</code>, so <code>ROLLBACK TO s2</code> changes nothing. The full <code>ROLLBACK</code> undoes everything since the last COMMIT, so Priya goes back to 20000.</p>
+    <p class="ok">After this step the table is: 101 = 15000, 102 = 20000, 103 = 45000, 104 = 43000, 105 = 50000, 106 = 35000.</p>
+  </section>
+
+  <section>
+    <h2>6. Optional: ROLLBACK TO SAVEPOINT undoes only the later change</h2>
+    <button onclick="copy(this)">Copy</button>
+<pre>START TRANSACTION;
+
+UPDATE Bank9 SET Balance = Balance - 1000 WHERE Acc_No = 103;
+SAVEPOINT s3;
+UPDATE Bank9 SET Balance = Balance + 1000 WHERE Acc_No = 106;
+
+ROLLBACK TO SAVEPOINT s3;
+SELECT * FROM Bank9 WHERE Acc_No IN (103, 106);
+
+ROLLBACK;
+SELECT * FROM Bank9 WHERE Acc_No IN (103, 106);</pre>
+<pre>After ROLLBACK TO s3          After ROLLBACK
+103 | Riya  | 44000.00        103 | Riya  | 45000.00
+106 | Ashok | 35000.00        106 | Ashok | 35000.00</pre>
+    <p>The update of 106 (after s3) was undone, but the update of 103 (before s3) stayed until the full ROLLBACK.</p>
+  </section>
+
+  <section>
+    <h2>7. Part C: error handling with a stored procedure</h2>
+    <p><code>DELIMITER $$</code> tells Workbench that the procedure ends at <code>$$</code>, so the semicolons inside it do not end it early. Paste and run all of it together.</p>
+    <button onclick="copy(this)">Copy</button>
+<pre>USE Lab9DB;
+
+DROP PROCEDURE IF EXISTS Transfer_Money9;
+
+DELIMITER $$
+
+CREATE PROCEDURE Transfer_Money9(
+    IN p_from INT,
+    IN p_to INT,
+    IN p_amount DECIMAL(10,2))
+BEGIN
+    DECLARE v_balance DECIMAL(10,2);
+    DECLARE v_msg VARCHAR(255);
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        GET DIAGNOSTICS CONDITION 1 v_msg = MESSAGE_TEXT;
+        ROLLBACK;
+        SELECT CONCAT('Transfer Failed: ', v_msg) AS Message;
+    END;
+
+    START TRANSACTION;
+
+    SELECT Balance INTO v_balance
+    FROM Bank9
+    WHERE Acc_No = p_from
+    FOR UPDATE;
+
+    SAVEPOINT transfer_start;
+
+    IF v_balance &gt;= p_amount THEN
+        UPDATE Bank9 SET Balance = Balance - p_amount WHERE Acc_No = p_from;
+        UPDATE Bank9 SET Balance = Balance + p_amount WHERE Acc_No = p_to;
+        COMMIT;
+        SELECT 'Transfer Successful' AS Message;
+    ELSE
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Insufficient Balance';
+    END IF;
+END$$
+
+DELIMITER ;</pre>
+    <p>The output panel should show the <code>CREATE PROCEDURE</code> line with a green tick.</p>
+  </section>
+
+  <section>
+    <h2>8. Run a successful transfer</h2>
+    <p>Transfer 2000 from account 101 to account 105:</p>
+    <button onclick="copy(this)">Copy</button>
+<pre>CALL Transfer_Money9(101, 105, 2000);
+SELECT * FROM Bank9;</pre>
+<pre>Message
+Transfer Successful
+
+101 | Arun  | 13000.00
+102 | Priya | 20000.00
+103 | Riya  | 45000.00
+104 | Raju  | 43000.00
+105 | Ravi  | 52000.00
+106 | Ashok | 35000.00</pre>
+    <p class="ok">This matches the final table in your record.</p>
+  </section>
+
+  <section>
+    <h2>9. Run a failing transfer</h2>
+    <p>Account 101 now has only 13000, so a transfer of 50000 must fail and change nothing:</p>
+    <button onclick="copy(this)">Copy</button>
+<pre>CALL Transfer_Money9(101, 105, 50000);
+SELECT * FROM Bank9;</pre>
+<pre>Message
+Transfer Failed: Insufficient Balance
+
+(the table is the same as in step 8: 101 = 13000.00, 105 = 52000.00)</pre>
+    <p class="ok">The error was caught, the ROLLBACK ran, and no money moved. Take a screenshot of both results.</p>
+  </section>
+
+  <section>
+    <h2>10. Check that it is separate</h2>
+    <button onclick="copy(this)">Copy</button>
+<pre>SHOW DATABASES;
+USE Lab9DB;
+SHOW TABLES;
+SHOW PROCEDURE STATUS WHERE Db = 'Lab9DB';</pre>
+  </section>
+
+  <section>
+    <h2>If you get an error</h2>
+    <ul>
+      <li><b>You have an error in your SQL syntax near '&ndash;':</b> the long dash was copied from the record. Type a normal minus sign.</li>
+      <li><b>Changes cannot be undone with ROLLBACK:</b> you forgot <code>START TRANSACTION;</code>, so Workbench saved each statement at once. Run <code>START TRANSACTION;</code> first. Also keep every step in the same query tab.</li>
+      <li><b>Error 1305: SAVEPOINT s1 does not exist:</b> the savepoint was removed by a COMMIT or ROLLBACK, or it was never created. Run the steps in order.</li>
+      <li><b>You have an error in your SQL syntax near 'DECLARE' / 'EXCEPTION' / 'RAISE_APPLICATION_ERROR':</b> Oracle syntax was pasted. Use the procedure above.</li>
+      <li><b>Syntax error near 'END' or the procedure stops at the first semicolon:</b> the <code>DELIMITER $$</code> and <code>DELIMITER ;</code> lines are missing or were not run together with the procedure.</li>
+      <li><b>PROCEDURE already exists:</b> run <code>DROP PROCEDURE Transfer_Money9;</code> and create it again.</li>
+      <li><b>Database 'lab9db' already exists:</b> run <code>DROP DATABASE Lab9DB;</code> and run the first script again.</li>
+      <li><b>The balances are different from the guide:</b> the transfer ran more than once. Run <code>DROP DATABASE Lab9DB;</code> and start again from step 3.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Viva points</h2>
+    <ul>
+      <li><b>Transaction:</b> a group of SQL statements that is treated as one unit. Either all of it is saved, or none of it. A bank transfer (subtract from one account, add to another) must be a transaction.</li>
+      <li><b>COMMIT:</b> saves all changes of the transaction permanently. It also removes the savepoints.</li>
+      <li><b>ROLLBACK:</b> undoes all changes since the last COMMIT.</li>
+      <li><b>SAVEPOINT:</b> a marker inside a transaction. <code>ROLLBACK TO SAVEPOINT name</code> undoes only the changes made after that marker and keeps the earlier ones. The transaction stays open.</li>
+      <li><b>START TRANSACTION:</b> begins a transaction in MySQL. By default MySQL uses autocommit, which saves each statement immediately.</li>
+      <li><b>ACID properties:</b> Atomicity (all or nothing), Consistency (rules stay valid), Isolation (transactions do not disturb each other), Durability (committed data stays saved).</li>
+      <li><b>FOR UPDATE:</b> locks the selected row, so no one else can change it until you finish the transaction.</li>
+      <li><b>Exception handler:</b> <code>DECLARE EXIT HANDLER FOR SQLEXCEPTION</code> runs when an error occurs. Here it rolls back and shows a failure message. In Oracle this is <code>EXCEPTION WHEN OTHERS</code>.</li>
+      <li><b>SIGNAL:</b> raises an error on purpose. Here it stops the transfer when the balance is too low.</li>
+      <li><b>InnoDB:</b> the MySQL storage engine that supports transactions. It is the default.</li>
+    </ul>
+  </section>
+</main>
+<script>
+function copy(btn){
+  var text = btn.nextElementSibling.innerText;
+  if(navigator.clipboard){
+    navigator.clipboard.writeText(text).then(function(){
+      btn.textContent = "Copied";
+      setTimeout(function(){ btn.textContent = "Copy"; }, 1500);
+    }, function(){ btn.textContent = "Select and copy manually"; });
+  }
+}
+</script>
+</body>
+</html>

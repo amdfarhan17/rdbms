@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DBMS Ex 6: Stored Procedure, how to run</title>
+<style>
+  :root{--bg:#f6f8fb;--card:#fff;--text:#1b2430;--muted:#5a6778;--line:#d9e0ea;--accent:#0b6e8a;--code:#0f1b2a;--codetext:#e6f1ff;--warn:#b45309}
+  @media (prefers-color-scheme:dark){:root{--bg:#10161e;--card:#18212c;--text:#e8eef6;--muted:#9fb0c3;--line:#2a3645;--accent:#4cc3e0;--code:#0a0f15;--codetext:#d6e8ff;--warn:#fbbf24}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 "Segoe UI",system-ui,sans-serif;padding:24px 16px}
+  main{max-width:760px;margin:0 auto}
+  h1{font-size:1.6rem;margin:0 0 4px}
+  .sub{color:var(--muted);margin:0 0 24px}
+  section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:14px}
+  h2{font-size:1.05rem;margin:0 0 8px;color:var(--accent)}
+  pre{background:var(--code);color:var(--codetext);padding:12px 14px;border-radius:8px;overflow-x:auto;margin:8px 0;font:14px/1.5 Consolas,monospace}
+  button{background:var(--accent);color:#fff;border:0;border-radius:6px;padding:4px 10px;font-size:.8rem;cursor:pointer;margin-bottom:4px}
+  button:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+  ul,ol{margin:6px 0 0;padding-left:22px}
+  li{margin:4px 0}
+  code{font-family:Consolas,monospace;background:var(--line);padding:1px 5px;border-radius:4px;font-size:.9em}
+  table{border-collapse:collapse;width:100%;margin:8px 0;font-size:.92rem}
+  th,td{border:1px solid var(--line);padding:6px 8px;text-align:left}
+  th{background:var(--line)}
+  .ok{color:#1a9a55;font-weight:600}
+  .warn{color:var(--warn);font-weight:600}
+</style>
+</head>
+<body>
+<main>
+  <h1>DBMS Ex 6: Stored procedure to calculate bonus</h1>
+  <p class="sub">MySQL Workbench. Fresh database <code>Lab6DB</code> with table <code>Employee6</code> and procedure <code>Calculate_Bonus6</code>.</p>
+
+  <section>
+    <h2>1. Before you start</h2>
+    <ul>
+      <li class="warn">PL/SQL is Oracle's language. MySQL does not have PL/SQL, but it has stored procedures that work the same way. Your Oracle commands change like this:</li>
+    </ul>
+    <table>
+      <tr><th>Oracle (your record)</th><th>MySQL</th></tr>
+      <tr><td><code>CREATE OR REPLACE PROCEDURE name AS BEGIN ... END; /</code></td><td><code>DROP PROCEDURE IF EXISTS</code> then <code>CREATE PROCEDURE name() BEGIN ... END$$</code> with <code>DELIMITER</code></td></tr>
+      <tr><td><code>EXEC name;</code></td><td><code>CALL name();</code></td></tr>
+      <tr><td><code>DBMS_OUTPUT.PUT_LINE('...')</code></td><td><code>SELECT '...' AS Message;</code></td></tr>
+      <tr><td><code>NUMBER</code>, <code>VARCHAR2</code></td><td><code>INT</code> / <code>DECIMAL</code>, <code>VARCHAR</code></td></tr>
+    </table>
+    <ul>
+      <li>This uses a new database <code>Lab6DB</code>, table <code>Employee6</code> and procedure <code>Calculate_Bonus6</code>, so it does not touch the earlier experiments.</li>
+      <li>MySQL lists rows in Emp_ID order, not insert order. The rows are the same.</li>
+      <li>If your lab must be run in Oracle SQL*Plus, ask me for the Oracle steps.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>2. Bonus rules</h2>
+    <table>
+      <tr><th>Grade</th><th>Bonus percentage</th></tr>
+      <tr><td>A</td><td>20%</td></tr>
+      <tr><td>B</td><td>15%</td></tr>
+      <tr><td>C</td><td>10%</td></tr>
+      <tr><td>Other (D)</td><td>5%</td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h2>3. Open a new query tab</h2>
+    <p>In Workbench, click the <b>SQL+</b> icon (Create a new SQL tab for executing queries).</p>
+  </section>
+
+  <section>
+    <h2>4. Create the database, table and records</h2>
+    <p>Paste all of it and run it with the lightning bolt icon (or <code>Ctrl+Shift+Enter</code>).</p>
+    <button onclick="copy(this)">Copy</button>
+<pre>CREATE DATABASE Lab6DB;
+USE Lab6DB;
+
+CREATE TABLE Employee6
+(
+    Emp_ID INT PRIMARY KEY,
+    Emp_Name VARCHAR(30),
+    Salary DECIMAL(10,2),
+    Grade CHAR(1),
+    Bonus DECIMAL(10,2)
+);
+
+INSERT INTO Employee6 VALUES (20010, 'ANAND', 30000, 'A', 0);
+INSERT INTO Employee6 VALUES (10014, 'BABU', 45000, 'B', 0);
+INSERT INTO Employee6 VALUES (11005, 'SHALINI', 60000, 'C', 0);
+INSERT INTO Employee6 VALUES (10100, 'KAVITHA', 18000, 'A', 0);
+INSERT INTO Employee6 VALUES (21010, 'SUBHA', 28000, 'C', 0);
+INSERT INTO Employee6 VALUES (15001, 'SAIKUMAR', 51000, 'A', 0);
+INSERT INTO Employee6 VALUES (10018, 'KUMARAN', 42000, 'D', 0);
+INSERT INTO Employee6 VALUES (10115, 'AARTHI', 22000, 'B', 0);
+INSERT INTO Employee6 VALUES (10152, 'DHANUSH', 35000, 'D', 0);
+
+COMMIT;</pre>
+  </section>
+
+  <section>
+    <h2>5. Describe and display the table</h2>
+    <p>Run each query one at a time (click inside the line, then press <code>Ctrl+Enter</code>) and take a screenshot of each result.</p>
+    <button onclick="copy(this)">Copy</button>
+<pre>DESC Employee6;
+SELECT * FROM Employee6;</pre>
+<pre>10014 | BABU     | 45000.00 | B | 0.00
+10018 | KUMARAN  | 42000.00 | D | 0.00
+10100 | KAVITHA  | 18000.00 | A | 0.00
+10115 | AARTHI   | 22000.00 | B | 0.00
+10152 | DHANUSH  | 35000.00 | D | 0.00
+11005 | SHALINI  | 60000.00 | C | 0.00
+15001 | SAIKUMAR | 51000.00 | A | 0.00
+20010 | ANAND    | 30000.00 | A | 0.00
+21010 | SUBHA    | 28000.00 | C | 0.00
+(9 rows)</pre>
+  </section>
+
+  <section>
+    <h2>6. Create the stored procedure</h2>
+    <p><code>DELIMITER $$</code> tells Workbench that the procedure ends at <code>$$</code>, so the semicolons inside the procedure do not end it early. Paste and run all of it together.</p>
+    <button onclick="copy(this)">Copy</button>
+<pre>USE Lab6DB;
+
+DROP PROCEDURE IF EXISTS Calculate_Bonus6;
+
+DELIMITER $$
+
+CREATE PROCEDURE Calculate_Bonus6()
+BEGIN
+    UPDATE Employee6
+    SET Bonus =
+        CASE Grade
+            WHEN 'A' THEN Salary * 0.20
+            WHEN 'B' THEN Salary * 0.15
+            WHEN 'C' THEN Salary * 0.10
+            ELSE Salary * 0.05
+        END;
+
+    COMMIT;
+
+    SELECT 'Bonus updated successfully.' AS Message;
+END$$
+
+DELIMITER ;</pre>
+    <p>The output panel should show the <code>CREATE PROCEDURE</code> line with a green tick.</p>
+  </section>
+
+  <section>
+    <h2>7. Run the procedure</h2>
+    <p>Workbench has "safe update mode" on by default. It blocks an UPDATE that has no WHERE on a key column (error 1175), so switch it off for this session first:</p>
+    <button onclick="copy(this)">Copy</button>
+<pre>SET SQL_SAFE_UPDATES = 0;
+CALL Calculate_Bonus6();</pre>
+<pre>Message
+Bonus updated successfully.</pre>
+    <p class="ok">You can call it again. It recalculates the bonus from the salary every time, so the result stays the same.</p>
+  </section>
+
+  <section>
+    <h2>8. Display the updated employee details</h2>
+    <button onclick="copy(this)">Copy</button>
+<pre>SELECT Emp_ID, Emp_Name, Salary, Grade, Bonus FROM Employee6;</pre>
+<pre>10014 | BABU     | 45000.00 | B |  6750.00
+10018 | KUMARAN  | 42000.00 | D |  2100.00
+10100 | KAVITHA  | 18000.00 | A |  3600.00
+10115 | AARTHI   | 22000.00 | B |  3300.00
+10152 | DHANUSH  | 35000.00 | D |  1750.00
+11005 | SHALINI  | 60000.00 | C |  6000.00
+15001 | SAIKUMAR | 51000.00 | A | 10200.00
+20010 | ANAND    | 30000.00 | A |  6000.00
+21010 | SUBHA    | 28000.00 | C |  2800.00
+(9 rows)</pre>
+    <p>Check one by hand: ANAND is grade A, so 30000 x 20% = 6000.</p>
+  </section>
+
+  <section>
+    <h2>9. Check that it is separate</h2>
+    <button onclick="copy(this)">Copy</button>
+<pre>SHOW DATABASES;
+USE Lab6DB;
+SHOW TABLES;
+SHOW PROCEDURE STATUS WHERE Db = 'Lab6DB';</pre>
+  </section>
+
+  <section>
+    <h2>If you get an error</h2>
+    <ul>
+      <li><b>Error 1175: You are using safe update mode:</b> run <code>SET SQL_SAFE_UPDATES = 0;</code> and then call the procedure again.</li>
+      <li><b>You have an error in your SQL syntax near 'AS' / 'EXEC':</b> Oracle syntax was pasted. MySQL has no <code>AS</code> before BEGIN, no <code>/</code>, and no <code>EXEC</code>. Use the script above and <code>CALL</code>.</li>
+      <li><b>Syntax error near 'END' or the procedure stops at the first semicolon:</b> the <code>DELIMITER $$</code> and <code>DELIMITER ;</code> lines are missing or were not run together with the procedure.</li>
+      <li><b>PROCEDURE already exists:</b> run <code>DROP PROCEDURE Calculate_Bonus6;</code> and create it again.</li>
+      <li><b>Database 'lab6db' already exists:</b> run <code>DROP DATABASE Lab6DB;</code> and run the first script again.</li>
+      <li><b>PROCEDURE does not exist:</b> run <code>USE Lab6DB;</code> first, or the procedure was not created.</li>
+      <li><b>Bonus stays 0.00:</b> the procedure was created but not called. Run the <code>CALL</code> line.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Viva points</h2>
+    <ul>
+      <li><b>Stored procedure:</b> a named block of SQL statements stored in the database. You create it once and run it many times.</li>
+      <li><b>CALL:</b> runs a stored procedure in MySQL. Oracle uses <code>EXEC</code>.</li>
+      <li><b>CASE:</b> chooses a value based on conditions. Here it picks the bonus percentage from the grade, and <code>ELSE</code> covers all other grades.</li>
+      <li><b>UPDATE ... SET Bonus = ...:</b> changes the Bonus column for every employee in one statement.</li>
+      <li><b>DELIMITER:</b> changes the symbol that ends a statement, so the whole procedure can be sent as one block.</li>
+      <li><b>COMMIT:</b> saves the changes permanently.</li>
+      <li><b>PL/SQL:</b> Oracle's procedural extension of SQL, with blocks, variables, loops and exceptions. MySQL's stored procedures give a similar feature.</li>
+      <li><b>Advantages:</b> less repeated code, faster (stored on the server), one place to change the logic, and better security.</li>
+    </ul>
+  </section>
+</main>
+<script>
+function copy(btn){
+  var text = btn.nextElementSibling.innerText;
+  if(navigator.clipboard){
+    navigator.clipboard.writeText(text).then(function(){
+      btn.textContent = "Copied";
+      setTimeout(function(){ btn.textContent = "Copy"; }, 1500);
+    }, function(){ btn.textContent = "Select and copy manually"; });
+  }
+}
+</script>
+</body>
+</html>

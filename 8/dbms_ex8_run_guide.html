@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DBMS Ex 8: Trigger, how to run</title>
+<style>
+  :root{--bg:#f6f8fb;--card:#fff;--text:#1b2430;--muted:#5a6778;--line:#d9e0ea;--accent:#0b6e8a;--code:#0f1b2a;--codetext:#e6f1ff;--warn:#b45309}
+  @media (prefers-color-scheme:dark){:root{--bg:#10161e;--card:#18212c;--text:#e8eef6;--muted:#9fb0c3;--line:#2a3645;--accent:#4cc3e0;--code:#0a0f15;--codetext:#d6e8ff;--warn:#fbbf24}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 "Segoe UI",system-ui,sans-serif;padding:24px 16px}
+  main{max-width:760px;margin:0 auto}
+  h1{font-size:1.6rem;margin:0 0 4px}
+  .sub{color:var(--muted);margin:0 0 24px}
+  section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:14px}
+  h2{font-size:1.05rem;margin:0 0 8px;color:var(--accent)}
+  pre{background:var(--code);color:var(--codetext);padding:12px 14px;border-radius:8px;overflow-x:auto;margin:8px 0;font:14px/1.5 Consolas,monospace}
+  button{background:var(--accent);color:#fff;border:0;border-radius:6px;padding:4px 10px;font-size:.8rem;cursor:pointer;margin-bottom:4px}
+  button:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+  ul,ol{margin:6px 0 0;padding-left:22px}
+  li{margin:4px 0}
+  code{font-family:Consolas,monospace;background:var(--line);padding:1px 5px;border-radius:4px;font-size:.9em}
+  table{border-collapse:collapse;width:100%;margin:8px 0;font-size:.92rem}
+  th,td{border:1px solid var(--line);padding:6px 8px;text-align:left}
+  th{background:var(--line)}
+  .ok{color:#1a9a55;font-weight:600}
+  .warn{color:var(--warn);font-weight:600}
+</style>
+</head>
+<body>
+<main>
+  <h1>DBMS Ex 8: BEFORE INSERT trigger</h1>
+  <p class="sub">MySQL Workbench. Fresh database <code>Lab8DB</code> with table <code>Student8</code> and trigger <code>trigger_student8</code>.</p>
+
+  <section>
+    <h2>1. Before you start</h2>
+    <ul>
+      <li class="warn">PL/SQL is Oracle's language. MySQL has triggers too, with different syntax. Your Oracle commands change like this:</li>
+    </ul>
+    <table>
+      <tr><th>Oracle (your record)</th><th>MySQL</th></tr>
+      <tr><td><code>CREATE OR REPLACE TRIGGER ...</code></td><td><code>DROP TRIGGER IF EXISTS ...</code> then <code>CREATE TRIGGER ...</code></td></tr>
+      <tr><td><code>:NEW.Department</code></td><td><code>NEW.Department</code> (no colon)</td></tr>
+      <tr><td><code>:NEW.Enrollment_Date := SYSDATE;</code></td><td><code>SET NEW.Enrollment_Date = CURDATE();</code></td></tr>
+      <tr><td><code>RAISE_APPLICATION_ERROR(-20001, 'msg')</code></td><td><code>SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'msg';</code></td></tr>
+      <tr><td><code>NUMBER</code>, <code>VARCHAR2</code></td><td><code>INT</code>, <code>VARCHAR</code></td></tr>
+    </table>
+    <ul>
+      <li class="warn">Fix in the INSERT lines: your record inserts 3 values into a table with 4 columns (<code>VALUES (5001, 'ABISHEK', 'MCA')</code>). That gives a column count error. This guide lists the columns, so the date column is left out and the trigger fills it.</li>
+      <li>In the table, <code>Student_Name</code> has no NOT NULL here. In MySQL a NOT NULL column can raise its own error 1048 and hide your trigger message. The trigger checks the name instead, as in your record's step 3.</li>
+      <li>This uses a new database <code>Lab8DB</code>, table <code>Student8</code> and trigger <code>trigger_student8</code>, so it does not touch the earlier experiments.</li>
+      <li>MySQL shows dates as <code>yyyy-mm-dd</code> and gives them today's date when you run it.</li>
+      <li>If your lab must be run in Oracle SQL*Plus, ask me for the Oracle steps.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>2. Open a new query tab</h2>
+    <p>In Workbench, click the <b>SQL+</b> icon (Create a new SQL tab for executing queries).</p>
+  </section>
+
+  <section>
+    <h2>3. Create the database and table</h2>
+    <p>Paste and run it with the lightning bolt icon (or <code>Ctrl+Shift+Enter</code>).</p>
+    <button onclick="copy(this)">Copy</button>
+<pre>CREATE DATABASE Lab8DB;
+USE Lab8DB;
+
+CREATE TABLE Student8
+(
+    Student_ID INT PRIMARY KEY,
+    Student_Name VARCHAR(30),
+    Department VARCHAR(20),
+    Enrollment_Date DATE
+);
+
+DESC Student8;</pre>
+  </section>
+
+  <section>
+    <h2>4. Create the trigger</h2>
+    <p><code>DELIMITER $$</code> tells Workbench that the trigger ends at <code>$$</code>, so the semicolons inside it do not end it early. Paste and run all of it together.</p>
+    <button onclick="copy(this)">Copy</button>
+<pre>USE Lab8DB;
+
+DROP TRIGGER IF EXISTS trigger_student8;
+
+DELIMITER $$
+
+CREATE TRIGGER trigger_student8
+BEFORE INSERT ON Student8
+FOR EACH ROW
+BEGIN
+    IF NEW.Student_Name IS NULL THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Student name cannot be NULL';
+    END IF;
+
+    IF NEW.Department IS NULL THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Department cannot be NULL';
+    END IF;
+
+    IF NEW.Enrollment_Date IS NULL THEN
+        SET NEW.Enrollment_Date = CURDATE();
+    END IF;
+END$$
+
+DELIMITER ;</pre>
+    <p>The output panel should show the <code>CREATE TRIGGER</code> line with a green tick.</p>
+  </section>
+
+  <section>
+    <h2>5. Insert the student records</h2>
+    <p>The enrollment date is not given, so the trigger sets it.</p>
+    <button onclick="copy(this)">Copy</button>
+<pre>INSERT INTO Student8 (Student_ID, Student_Name, Department) VALUES (5001, 'ABISHEK', 'MCA');
+INSERT INTO Student8 (Student_ID, Student_Name, Department) VALUES (5002, 'KAVIN', 'MBA');
+INSERT INTO Student8 (Student_ID, Student_Name, Department) VALUES (5003, 'HARINI', 'MSC');
+INSERT INTO Student8 (Student_ID, Student_Name, Department) VALUES (5004, 'PRIYA', 'MCA');
+INSERT INTO Student8 (Student_ID, Student_Name, Department) VALUES (5005, 'RAVI', 'MBA');
+INSERT INTO Student8 (Student_ID, Student_Name, Department) VALUES (5006, 'SANJAY', 'MSC');
+INSERT INTO Student8 (Student_ID, Student_Name, Department) VALUES (5007, 'REKHA', 'BSC');
+INSERT INTO Student8 (Student_ID, Student_Name, Department) VALUES (5008, 'RANJITH', 'BCA');
+
+COMMIT;</pre>
+  </section>
+
+  <section>
+    <h2>6. Display the records</h2>
+    <p>Run each query one at a time (click inside the line, then press <code>Ctrl+Enter</code>) and take a screenshot of each result.</p>
+    <button onclick="copy(this)">Copy</button>
+<pre>SELECT * FROM Student8;</pre>
+<pre>5001 | ABISHEK | MCA | (today's date)
+5002 | KAVIN   | MBA | (today's date)
+5003 | HARINI  | MSC | (today's date)
+5004 | PRIYA   | MCA | (today's date)
+5005 | RAVI    | MBA | (today's date)
+5006 | SANJAY  | MSC | (today's date)
+5007 | REKHA   | BSC | (today's date)
+5008 | RANJITH | BCA | (today's date)
+(8 rows)</pre>
+    <p class="ok">The Enrollment_Date column is filled for every row, even though you did not insert it. That is the trigger working.</p>
+  </section>
+
+  <section>
+    <h2>7. Test the validation</h2>
+    <p>These two inserts should fail with the trigger's message. Run them one at a time and take a screenshot of each error.</p>
+    <button onclick="copy(this)">Copy</button>
+<pre>INSERT INTO Student8 (Student_ID, Department) VALUES (5009, 'MCA');
+INSERT INTO Student8 (Student_ID, Student_Name) VALUES (5010, 'DIVYA');</pre>
+<pre>Error Code: 1644. Student name cannot be NULL
+Error Code: 1644. Department cannot be NULL</pre>
+    <p>Check that nothing was added. It should still show 8 rows:</p>
+    <button onclick="copy(this)">Copy</button>
+<pre>SELECT COUNT(*) FROM Student8;</pre>
+  </section>
+
+  <section>
+    <h2>8. Optional: give your own date</h2>
+    <p>If you give a date, the trigger keeps it. This adds a 9th row.</p>
+    <button onclick="copy(this)">Copy</button>
+<pre>INSERT INTO Student8 VALUES (5011, 'MEENA', 'MCA', '2026-08-01');
+SELECT * FROM Student8 WHERE Student_ID = 5011;</pre>
+<pre>5011 | MEENA | MCA | 2026-08-01</pre>
+  </section>
+
+  <section>
+    <h2>9. Check that it is separate</h2>
+    <button onclick="copy(this)">Copy</button>
+<pre>SHOW DATABASES;
+USE Lab8DB;
+SHOW TABLES;
+SHOW TRIGGERS;</pre>
+    <p><code>SHOW TRIGGERS</code> lists <code>trigger_student8</code> on table <code>student8</code>, timing BEFORE, event INSERT.</p>
+  </section>
+
+  <section>
+    <h2>If you get an error</h2>
+    <ul>
+      <li><b>Error 1136: Column count doesn't match value count:</b> the INSERT has 3 values for 4 columns. Add the column list, as in step 5.</li>
+      <li><b>You have an error in your SQL syntax near ':NEW' / 'RAISE_APPLICATION_ERROR' / 'IS':</b> Oracle syntax was pasted. Use the script above.</li>
+      <li><b>Syntax error near 'END' or the trigger stops at the first semicolon:</b> the <code>DELIMITER $$</code> and <code>DELIMITER ;</code> lines are missing or were not run together with the trigger.</li>
+      <li><b>Error 1359: Trigger already exists:</b> run <code>DROP TRIGGER trigger_student8;</code> and create it again.</li>
+      <li><b>Database 'lab8db' already exists:</b> run <code>DROP DATABASE Lab8DB;</code> and run the first script again.</li>
+      <li><b>Duplicate entry '5001' for key 'PRIMARY':</b> the inserts ran twice. Drop the database and start again, or use new IDs.</li>
+      <li><b>Enrollment_Date is NULL:</b> the trigger was not created before the inserts. Create it first, delete the rows with <code>DELETE FROM Student8 WHERE Student_ID &gt; 0;</code> and insert again.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Viva points</h2>
+    <ul>
+      <li><b>Trigger:</b> code stored in the database that runs automatically when an event (INSERT, UPDATE or DELETE) happens on a table.</li>
+      <li><b>BEFORE INSERT:</b> runs before the new row is saved, so it can check the values and even change them. An AFTER trigger runs after the row is saved.</li>
+      <li><b>FOR EACH ROW:</b> a row-level trigger. It runs once for every inserted row.</li>
+      <li><b>NEW:</b> the values of the row being inserted (<code>NEW.Department</code>). <b>OLD</b> holds the earlier values and is used only in UPDATE and DELETE triggers.</li>
+      <li><b>SIGNAL SQLSTATE '45000':</b> raises a user-defined error and stops the insert. In Oracle this is <code>RAISE_APPLICATION_ERROR</code>.</li>
+      <li><b>CURDATE() / SYSDATE:</b> the current date. The trigger uses it when no enrollment date is given.</li>
+      <li><b>Uses of triggers:</b> validation, setting default values automatically, audit logs, and enforcing business rules.</li>
+      <li><b>Trigger vs procedure:</b> a procedure runs only when you CALL it. A trigger runs by itself when its event happens.</li>
+    </ul>
+  </section>
+</main>
+<script>
+function copy(btn){
+  var text = btn.nextElementSibling.innerText;
+  if(navigator.clipboard){
+    navigator.clipboard.writeText(text).then(function(){
+      btn.textContent = "Copied";
+      setTimeout(function(){ btn.textContent = "Copy"; }, 1500);
+    }, function(){ btn.textContent = "Select and copy manually"; });
+  }
+}
+</script>
+</body>
+</html>

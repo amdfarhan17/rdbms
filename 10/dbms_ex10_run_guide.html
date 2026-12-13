@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DBMS Ex 10: Indexing and Query Optimization, how to run</title>
+<style>
+  :root{--bg:#f6f8fb;--card:#fff;--text:#1b2430;--muted:#5a6778;--line:#d9e0ea;--accent:#0b6e8a;--code:#0f1b2a;--codetext:#e6f1ff;--warn:#b45309}
+  @media (prefers-color-scheme:dark){:root{--bg:#10161e;--card:#18212c;--text:#e8eef6;--muted:#9fb0c3;--line:#2a3645;--accent:#4cc3e0;--code:#0a0f15;--codetext:#d6e8ff;--warn:#fbbf24}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 "Segoe UI",system-ui,sans-serif;padding:24px 16px}
+  main{max-width:760px;margin:0 auto}
+  h1{font-size:1.6rem;margin:0 0 4px}
+  .sub{color:var(--muted);margin:0 0 24px}
+  section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:14px}
+  h2{font-size:1.05rem;margin:0 0 8px;color:var(--accent)}
+  pre{background:var(--code);color:var(--codetext);padding:12px 14px;border-radius:8px;overflow-x:auto;margin:8px 0;font:14px/1.5 Consolas,monospace}
+  button{background:var(--accent);color:#fff;border:0;border-radius:6px;padding:4px 10px;font-size:.8rem;cursor:pointer;margin-bottom:4px}
+  button:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+  ul,ol{margin:6px 0 0;padding-left:22px}
+  li{margin:4px 0}
+  code{font-family:Consolas,monospace;background:var(--line);padding:1px 5px;border-radius:4px;font-size:.9em}
+  table{border-collapse:collapse;width:100%;margin:8px 0;font-size:.92rem}
+  th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+  th{background:var(--line)}
+  .wrap{overflow-x:auto}
+  .ok{color:#1a9a55;font-weight:600}
+  .warn{color:var(--warn);font-weight:600}
+</style>
+</head>
+<body>
+<main>
+  <h1>DBMS Ex 10: Indexing and query optimization</h1>
+  <p class="sub">MySQL Workbench. Fresh database <code>Lab10DB</code> with a large table <code>Product10</code> (100,000 rows). Compare the execution plan before and after indexing.</p>
+
+  <section>
+    <h2>1. Before you start</h2>
+    <ul>
+      <li class="warn">Your record uses Oracle (<code>EXPLAIN PLAN</code>, <code>DBMS_XPLAN</code>, <code>DBMS_STATS</code>). MySQL has the same ideas with different commands:</li>
+    </ul>
+    <div class="wrap">
+    <table>
+      <tr><th>Oracle (your record)</th><th>MySQL</th></tr>
+      <tr><td><code>EXPLAIN PLAN FOR ...</code> then <code>SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY)</code></td><td><code>EXPLAIN SELECT ...</code> (one command)</td></tr>
+      <tr><td><code>TABLE ACCESS FULL</code></td><td><code>type = ALL</code> (full table scan)</td></tr>
+      <tr><td><code>INDEX RANGE SCAN</code></td><td><code>type = ref</code> or <code>type = range</code> (index used)</td></tr>
+      <tr><td><code>USER_INDEXES</code></td><td><code>SHOW INDEX FROM table;</code></td></tr>
+      <tr><td><code>DBMS_STATS.GATHER_TABLE_STATS(USER, 'PRODUCT1')</code></td><td><code>ANALYZE TABLE Product10;</code></td></tr>
+      <tr><td><code>NUMBER</code>, <code>VARCHAR2</code></td><td><code>INT</code> / <code>DECIMAL</code>, <code>VARCHAR</code></td></tr>
+    </table>
+    </div>
+    <ul>
+      <li class="warn">Why your record's plan did not change: the table has only 5 rows, so Oracle correctly chose a full scan both times (same plan hash value 3919219743 before and after). The aim says "large table", so this guide inserts 100,000 rows. Then the plan changes, and you can show it.</li>
+      <li>You need <b>MySQL 8.0 or newer</b> for the row-generating command. Check with <code>SELECT VERSION();</code></li>
+      <li>This uses a new database <code>Lab10DB</code> and table <code>Product10</code>, so it does not touch the earlier experiments.</li>
+      <li>If your lab must be run in Oracle SQL*Plus, ask me for the Oracle steps.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>2. Open a new query tab</h2>
+    <p>In Workbench, click the <b>SQL+</b> icon (Create a new SQL tab for executing queries).</p>
+  </section>
+
+  <section>
+    <h2>3. Create the database and table (no index yet)</h2>
+    <p>Paste and run it with the lightning bolt icon (or <code>Ctrl+Shift+Enter</code>). Only the primary key has an index at this point.</p>
+    <button onclick="copy(this)">Copy</button>
+<pre>CREATE DATABASE Lab10DB;
+USE Lab10DB;
+
+CREATE TABLE Product10
+(
+    Product_ID INT PRIMARY KEY,
+    Product_Name VARCHAR(25),
+    Category VARCHAR(15),
+    Price DECIMAL(10,2),
+    Stock_Quantity INT
+);
+
+DESC Product10;</pre>
+  </section>
+
+  <section>
+    <h2>4. Insert 100,000 records</h2>
+    <p>This one command generates the rows, so you do not have to type them. It takes a few seconds. Run it as one block.</p>
+    <button onclick="copy(this)">Copy</button>
+<pre>SET SESSION cte_max_recursion_depth = 100000;
+
+INSERT INTO Product10 (Product_ID, Product_Name, Category, Price, Stock_Quantity)
+WITH RECURSIVE seq AS
+(
+    SELECT 1 AS n
+    UNION ALL
+    SELECT n + 1 FROM seq WHERE n &lt; 100000
+)
+SELECT
+    n,
+    CONCAT('Product', n),
+    CASE
+        WHEN n MOD 100 = 0 THEN 'Electronics'
+        WHEN n MOD 4 = 1 THEN 'Accessories'
+        WHEN n MOD 4 = 2 THEN 'Furniture'
+        WHEN n MOD 4 = 3 THEN 'Stationery'
+        ELSE 'Clothing'
+    END,
+    100 + (n MOD 1000) * 10,
+    n MOD 100
+FROM seq;
+
+COMMIT;</pre>
+    <p>Check the data (run one at a time and take a screenshot):</p>
+    <button onclick="copy(this)">Copy</button>
+<pre>SELECT COUNT(*) FROM Product10;
+SELECT Category, COUNT(*) FROM Product10 GROUP BY Category;
+SELECT COUNT(*) FROM Product10 WHERE Price &gt; 10000;</pre>
+<pre>COUNT(*)            Category    | COUNT(*)          COUNT(*) where Price &gt; 10000
+100000              Electronics | 1000              900
+                    Accessories | 25000
+                    Furniture   | 25000
+                    Stationery  | 25000
+                    Clothing    | 24000</pre>
+    <p class="ok">Electronics is only 1% of the rows and Price &gt; 10000 is under 1%. These are the cases where an index helps most.</p>
+  </section>
+
+  <section>
+    <h2>5. Execution plan BEFORE indexing</h2>
+    <button onclick="copy(this)">Copy</button>
+<pre>EXPLAIN SELECT * FROM Product10 WHERE Category = 'Electronics';
+EXPLAIN SELECT * FROM Product10 WHERE Price &gt; 10000;</pre>
+    <p>In the result grid, read these columns:</p>
+    <div class="wrap">
+    <table>
+      <tr><th>Column</th><th>Category query</th><th>Price query</th></tr>
+      <tr><td><code>type</code></td><td><b>ALL</b> (full table scan)</td><td><b>ALL</b></td></tr>
+      <tr><td><code>possible_keys</code></td><td>NULL</td><td>NULL</td></tr>
+      <tr><td><code>key</code></td><td>NULL (no index used)</td><td>NULL</td></tr>
+      <tr><td><code>rows</code></td><td>about 100,000 (an estimate)</td><td>about 100,000</td></tr>
+      <tr><td><code>Extra</code></td><td>Using where</td><td>Using where</td></tr>
+    </table>
+    </div>
+    <p>MySQL reads all 100,000 rows to find about 1,000. Take a screenshot of both results. The <code>rows</code> number is an estimate, so yours may differ slightly.</p>
+  </section>
+
+  <section>
+    <h2>6. Create the indexes</h2>
+    <button onclick="copy(this)">Copy</button>
+<pre>CREATE INDEX idx_product10_category ON Product10(Category);
+CREATE INDEX idx_product10_price ON Product10(Price);
+
+SHOW INDEX FROM Product10;</pre>
+    <p><code>SHOW INDEX</code> lists three indexes: <code>PRIMARY</code> (Product_ID), <code>idx_product10_category</code> (Category) and <code>idx_product10_price</code> (Price). Take a screenshot.</p>
+  </section>
+
+  <section>
+    <h2>7. Update the table statistics</h2>
+    <p>This is the MySQL version of <code>DBMS_STATS.GATHER_TABLE_STATS</code>. It helps the optimizer choose a good plan.</p>
+    <button onclick="copy(this)">Copy</button>
+<pre>ANALYZE TABLE Product10;</pre>
+<pre>Table             | Op      | Msg_type | Msg_text
+lab10db.product10 | analyze | status   | OK</pre>
+  </section>
+
+  <section>
+    <h2>8. Execution plan AFTER indexing</h2>
+    <p>Run the same two queries again:</p>
+    <button onclick="copy(this)">Copy</button>
+<pre>EXPLAIN SELECT * FROM Product10 WHERE Category = 'Electronics';
+EXPLAIN SELECT * FROM Product10 WHERE Price &gt; 10000;</pre>
+    <div class="wrap">
+    <table>
+      <tr><th>Column</th><th>Category query</th><th>Price query</th></tr>
+      <tr><td><code>type</code></td><td><b>ref</b> (index lookup)</td><td><b>range</b> (index range scan)</td></tr>
+      <tr><td><code>possible_keys</code></td><td>idx_product10_category</td><td>idx_product10_price</td></tr>
+      <tr><td><code>key</code></td><td>idx_product10_category</td><td>idx_product10_price</td></tr>
+      <tr><td><code>rows</code></td><td>close to 1,000</td><td>close to 900</td></tr>
+      <tr><td><code>Extra</code></td><td>(empty)</td><td>Using index condition</td></tr>
+    </table>
+    </div>
+    <p class="ok">The plan changed from a full scan of about 100,000 rows to an index lookup of about 1,000 rows. Take a screenshot of both results.</p>
+  </section>
+
+  <section>
+    <h2>9. Before and after at a glance</h2>
+    <div class="wrap">
+    <table>
+      <tr><th>Query</th><th>Before (no index)</th><th>After (index)</th></tr>
+      <tr><td><code>Category = 'Electronics'</code></td><td>type ALL, key NULL, rows about 100,000</td><td>type ref, key idx_product10_category, rows about 1,000</td></tr>
+      <tr><td><code>Price &gt; 10000</code></td><td>type ALL, key NULL, rows about 100,000</td><td>type range, key idx_product10_price, rows about 900</td></tr>
+    </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>10. Optional: see the real time</h2>
+    <p>These run the query and show the actual time spent (MySQL 8.0.18 or newer). The output is text, and the times differ on every computer. Run it, and then drop the index and run it again to compare.</p>
+    <button onclick="copy(this)">Copy</button>
+<pre>EXPLAIN ANALYZE SELECT * FROM Product10 WHERE Category = 'Electronics';
+
+DROP INDEX idx_product10_category ON Product10;
+EXPLAIN ANALYZE SELECT * FROM Product10 WHERE Category = 'Electronics';
+
+CREATE INDEX idx_product10_category ON Product10(Category);</pre>
+    <p>The first one shows an <b>Index lookup</b> with a small actual time. The second one (index dropped) shows a <b>Table scan</b> with a larger actual time. The last line puts the index back.</p>
+  </section>
+
+  <section>
+    <h2>11. Check that it is separate</h2>
+    <button onclick="copy(this)">Copy</button>
+<pre>SHOW DATABASES;
+USE Lab10DB;
+SHOW TABLES;</pre>
+  </section>
+
+  <section>
+    <h2>If you get an error</h2>
+    <ul>
+      <li><b>You have an error in your SQL syntax near 'WITH':</b> your MySQL is older than 8.0. Run <code>SELECT VERSION();</code> and update MySQL.</li>
+      <li><b>Recursive query aborted after 1001 iterations (cte_max_recursion_depth):</b> run <code>SET SESSION cte_max_recursion_depth = 100000;</code> in the same tab, and then run the INSERT again.</li>
+      <li><b>Duplicate entry '1' for key 'PRIMARY':</b> the INSERT ran twice. Run <code>DROP DATABASE Lab10DB;</code> and start again from step 3.</li>
+      <li><b>Duplicate key name 'idx_product10_category':</b> the index already exists. Skip the CREATE INDEX line or drop it first.</li>
+      <li><b>Database 'lab10db' already exists:</b> run <code>DROP DATABASE Lab10DB;</code> and run the first script again.</li>
+      <li><b>The plan still shows type ALL after indexing:</b> check that the index was created (<code>SHOW INDEX FROM Product10;</code>), run <code>ANALYZE TABLE Product10;</code> and check that the table has 100,000 rows. A tiny table always gets a full scan.</li>
+      <li><b>Lost connection to server during the INSERT:</b> reconnect, drop the database and run again. The other steps do not take long.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Viva points</h2>
+    <ul>
+      <li><b>Index:</b> a separate sorted structure (usually a B-tree) on one or more columns. It lets the database find rows without reading the whole table, like the index at the back of a book.</li>
+      <li><b>Full table scan (type ALL):</b> reads every row. <b>Index scan (ref / range):</b> reads only the matching entries of the index.</li>
+      <li><b>EXPLAIN:</b> shows how the database plans to run a query: the access method, the index it will use and the estimated rows. It is used to tune slow queries.</li>
+      <li><b>ANALYZE TABLE:</b> refreshes the table statistics, so the optimizer makes better choices. The Oracle equivalent is <code>DBMS_STATS.GATHER_TABLE_STATS</code>.</li>
+      <li><b>Optimizer:</b> the part of the database that picks the cheapest plan. On a tiny table it correctly picks a full scan, which is why your 5-row record shows no change.</li>
+      <li><b>Where to index:</b> columns that are often used in WHERE, JOIN and ORDER BY, and that have many different values.</li>
+      <li><b>When not to index:</b> small tables, columns with few different values, and tables with very frequent inserts and updates. Each index uses disk space and makes INSERT, UPDATE and DELETE slower.</li>
+      <li><b>PRIMARY KEY:</b> automatically gets an index. A <b>composite index</b> covers more than one column.</li>
+      <li><b>DROP INDEX:</b> removes an index without deleting any table data.</li>
+    </ul>
+  </section>
+</main>
+<script>
+function copy(btn){
+  var text = btn.nextElementSibling.innerText;
+  if(navigator.clipboard){
+    navigator.clipboard.writeText(text).then(function(){
+      btn.textContent = "Copied";
+      setTimeout(function(){ btn.textContent = "Copy"; }, 1500);
+    }, function(){ btn.textContent = "Select and copy manually"; });
+  }
+}
+</script>
+</body>
+</html>

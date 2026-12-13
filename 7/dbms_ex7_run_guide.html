@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DBMS Ex 7: Cursor, how to run</title>
+<style>
+  :root{--bg:#f6f8fb;--card:#fff;--text:#1b2430;--muted:#5a6778;--line:#d9e0ea;--accent:#0b6e8a;--code:#0f1b2a;--codetext:#e6f1ff;--warn:#b45309}
+  @media (prefers-color-scheme:dark){:root{--bg:#10161e;--card:#18212c;--text:#e8eef6;--muted:#9fb0c3;--line:#2a3645;--accent:#4cc3e0;--code:#0a0f15;--codetext:#d6e8ff;--warn:#fbbf24}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 "Segoe UI",system-ui,sans-serif;padding:24px 16px}
+  main{max-width:760px;margin:0 auto}
+  h1{font-size:1.6rem;margin:0 0 4px}
+  .sub{color:var(--muted);margin:0 0 24px}
+  section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:14px}
+  h2{font-size:1.05rem;margin:0 0 8px;color:var(--accent)}
+  pre{background:var(--code);color:var(--codetext);padding:12px 14px;border-radius:8px;overflow-x:auto;margin:8px 0;font:14px/1.5 Consolas,monospace}
+  button{background:var(--accent);color:#fff;border:0;border-radius:6px;padding:4px 10px;font-size:.8rem;cursor:pointer;margin-bottom:4px}
+  button:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+  ul,ol{margin:6px 0 0;padding-left:22px}
+  li{margin:4px 0}
+  code{font-family:Consolas,monospace;background:var(--line);padding:1px 5px;border-radius:4px;font-size:.9em}
+  table{border-collapse:collapse;width:100%;margin:8px 0;font-size:.92rem}
+  th,td{border:1px solid var(--line);padding:6px 8px;text-align:left}
+  th{background:var(--line)}
+  .ok{color:#1a9a55;font-weight:600}
+  .warn{color:var(--warn);font-weight:600}
+</style>
+</head>
+<body>
+<main>
+  <h1>DBMS Ex 7: Cursor for department-wise employee count</h1>
+  <p class="sub">MySQL Workbench. Fresh database <code>Lab7DB</code> with table <code>Employee7</code> and procedure <code>Department_Employee_Count7</code>.</p>
+
+  <section>
+    <h2>1. Before you start</h2>
+    <ul>
+      <li class="warn">PL/SQL is Oracle's language. MySQL does not have PL/SQL, but it has stored procedures with cursors that work the same way. Your Oracle commands change like this:</li>
+    </ul>
+    <table>
+      <tr><th>Oracle (your record)</th><th>MySQL</th></tr>
+      <tr><td><code>CURSOR c IS SELECT ...;</code></td><td><code>DECLARE c CURSOR FOR SELECT ...;</code></td></tr>
+      <tr><td><code>EXIT WHEN c%NOTFOUND;</code></td><td><code>DECLARE CONTINUE HANDLER FOR NOT FOUND SET done = 1;</code> and <code>IF done = 1 THEN LEAVE ...</code></td></tr>
+      <tr><td><code>DBMS_OUTPUT.PUT_LINE(...)</code></td><td>Insert each line into a temporary table and <code>SELECT</code> it at the end</td></tr>
+      <tr><td><code>EXEC name;</code></td><td><code>CALL name();</code></td></tr>
+      <tr><td><code>NUMBER</code>, <code>VARCHAR2</code></td><td><code>INT</code> / <code>DECIMAL</code>, <code>VARCHAR</code></td></tr>
+    </table>
+    <ul>
+      <li>This uses a new database <code>Lab7DB</code>, table <code>Employee7</code> and procedure <code>Department_Employee_Count7</code>, so it does not touch the earlier experiments.</li>
+      <li>The title of your record says "function", but your record writes a stored <b>procedure</b>, and so does this guide. A MySQL function can return only one value, so a procedure is the right choice for printing several lines.</li>
+      <li>The error-handling part of the Oracle code (<code>EXCEPTION WHEN OTHERS</code>) is left out to keep the MySQL version simple.</li>
+      <li>If your lab must be run in Oracle SQL*Plus, ask me for the Oracle steps.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>2. Open a new query tab</h2>
+    <p>In Workbench, click the <b>SQL+</b> icon (Create a new SQL tab for executing queries).</p>
+  </section>
+
+  <section>
+    <h2>3. Create the database, table and records</h2>
+    <p>Paste all of it and run it with the lightning bolt icon (or <code>Ctrl+Shift+Enter</code>).</p>
+    <button onclick="copy(this)">Copy</button>
+<pre>CREATE DATABASE Lab7DB;
+USE Lab7DB;
+
+CREATE TABLE Employee7
+(
+    Emp_ID INT PRIMARY KEY,
+    Emp_Name VARCHAR(30),
+    Department VARCHAR(30),
+    Salary DECIMAL(10,2)
+);
+
+INSERT INTO Employee7 VALUES (101, 'Arun', 'IT', 30000);
+INSERT INTO Employee7 VALUES (102, 'AKASH', 'IT', 35000);
+INSERT INTO Employee7 VALUES (103, 'ARJUN', 'SALES', 25000);
+INSERT INTO Employee7 VALUES (104, 'KAVIN', 'SALES', 35000);
+INSERT INTO Employee7 VALUES (105, 'PRIYA', 'PRODUCTION', 45000);
+INSERT INTO Employee7 VALUES (106, 'KAVYA', 'PRODUCTION', 20000);
+INSERT INTO Employee7 VALUES (107, 'SHOBA', 'IT', 32000);
+INSERT INTO Employee7 VALUES (108, 'VIVEK', 'SALES', 55000);
+
+COMMIT;</pre>
+  </section>
+
+  <section>
+    <h2>4. Describe and display the table</h2>
+    <p>Run each query one at a time (click inside the line, then press <code>Ctrl+Enter</code>) and take a screenshot of each result.</p>
+    <button onclick="copy(this)">Copy</button>
+<pre>DESC Employee7;
+SELECT * FROM Employee7;</pre>
+<pre>101 | Arun  | IT         | 30000.00
+102 | AKASH | IT         | 35000.00
+103 | ARJUN | SALES      | 25000.00
+104 | KAVIN | SALES      | 35000.00
+105 | PRIYA | PRODUCTION | 45000.00
+106 | KAVYA | PRODUCTION | 20000.00
+107 | SHOBA | IT         | 32000.00
+108 | VIVEK | SALES      | 55000.00
+(8 rows)</pre>
+  </section>
+
+  <section>
+    <h2>5. Create the procedure with a cursor</h2>
+    <p><code>DELIMITER $$</code> tells Workbench that the procedure ends at <code>$$</code>, so the semicolons inside it do not end it early. Paste and run all of it together.</p>
+    <button onclick="copy(this)">Copy</button>
+<pre>USE Lab7DB;
+
+DROP PROCEDURE IF EXISTS Department_Employee_Count7;
+
+DELIMITER $$
+
+CREATE PROCEDURE Department_Employee_Count7()
+BEGIN
+    DECLARE v_department VARCHAR(30);
+    DECLARE v_count INT;
+    DECLARE done INT DEFAULT 0;
+
+    DECLARE dept_cursor CURSOR FOR
+        SELECT Department, COUNT(*)
+        FROM Employee7
+        GROUP BY Department
+        ORDER BY Department;
+
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET done = 1;
+
+    DROP TEMPORARY TABLE IF EXISTS Dept_Output;
+    CREATE TEMPORARY TABLE Dept_Output (Message VARCHAR(100));
+
+    OPEN dept_cursor;
+
+    read_loop: LOOP
+        FETCH dept_cursor INTO v_department, v_count;
+
+        IF done = 1 THEN
+            LEAVE read_loop;
+        END IF;
+
+        INSERT INTO Dept_Output
+        VALUES (CONCAT('Department: ', v_department,
+                       ' Employee Count: ', v_count));
+    END LOOP;
+
+    CLOSE dept_cursor;
+
+    SELECT Message FROM Dept_Output;
+
+    DROP TEMPORARY TABLE Dept_Output;
+END$$
+
+DELIMITER ;</pre>
+    <p>The output panel should show the <code>CREATE PROCEDURE</code> line with a green tick.</p>
+  </section>
+
+  <section>
+    <h2>6. Run the procedure</h2>
+    <button onclick="copy(this)">Copy</button>
+<pre>CALL Department_Employee_Count7();</pre>
+<pre>Message
+Department: IT Employee Count: 3
+Department: PRODUCTION Employee Count: 2
+Department: SALES Employee Count: 3</pre>
+    <p class="ok">Take a screenshot of this result grid. The three lines match your record.</p>
+  </section>
+
+  <section>
+    <h2>7. Check the counts with a normal query (optional)</h2>
+    <button onclick="copy(this)">Copy</button>
+<pre>SELECT Department, COUNT(*) AS Emp_Count
+FROM Employee7
+GROUP BY Department
+ORDER BY Department;</pre>
+<pre>IT         | 3
+PRODUCTION | 2
+SALES      | 3</pre>
+    <p>This is the same query the cursor reads. The cursor goes through its rows one at a time.</p>
+  </section>
+
+  <section>
+    <h2>8. Check that it is separate</h2>
+    <button onclick="copy(this)">Copy</button>
+<pre>SHOW DATABASES;
+USE Lab7DB;
+SHOW TABLES;
+SHOW PROCEDURE STATUS WHERE Db = 'Lab7DB';</pre>
+  </section>
+
+  <section>
+    <h2>If you get an error</h2>
+    <ul>
+      <li><b>You have an error in your SQL syntax near 'IS' / '%NOTFOUND' / 'EXEC':</b> Oracle syntax was pasted. Use the script above and <code>CALL</code>.</li>
+      <li><b>Syntax error near 'END' or the procedure stops at the first semicolon:</b> the <code>DELIMITER $$</code> and <code>DELIMITER ;</code> lines are missing or were not run together with the procedure.</li>
+      <li><b>Error 1337: Variable or condition declaration after cursor or handler declaration:</b> the order of the DECLARE lines was changed. It must be variables first, then the cursor, then the handler.</li>
+      <li><b>PROCEDURE already exists:</b> run <code>DROP PROCEDURE Department_Employee_Count7;</code> and create it again.</li>
+      <li><b>Database 'lab7db' already exists:</b> run <code>DROP DATABASE Lab7DB;</code> and run the first script again.</li>
+      <li><b>PROCEDURE does not exist:</b> run <code>USE Lab7DB;</code> first, or the procedure was not created.</li>
+      <li><b>No rows in the result:</b> the table is empty. Run the INSERT lines from step 3.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Viva points</h2>
+    <ul>
+      <li><b>Cursor:</b> a pointer to the rows returned by a query. It lets a program process the rows one at a time.</li>
+      <li><b>Explicit cursor:</b> the programmer declares it, opens it, fetches from it and closes it. An implicit cursor is created automatically by the database for single statements such as INSERT or UPDATE.</li>
+      <li><b>Cursor steps:</b> DECLARE, OPEN, FETCH (in a loop), CLOSE.</li>
+      <li><b>FETCH ... INTO:</b> reads the current row into variables, then moves to the next row.</li>
+      <li><b>NOT FOUND handler:</b> runs when FETCH has no more rows. It sets <code>done = 1</code> so the loop can stop. Oracle does this with <code>%NOTFOUND</code>.</li>
+      <li><b>LEAVE:</b> exits the loop in MySQL. Oracle uses <code>EXIT WHEN</code>.</li>
+      <li><b>GROUP BY + COUNT(*):</b> groups the rows by department and counts the employees in each group.</li>
+      <li><b>Procedure vs function:</b> a function returns a value and can be used inside a query. A procedure is run with CALL and can print or change data.</li>
+      <li><b>DBMS_OUTPUT.PUT_LINE:</b> prints text in Oracle. MySQL has no equivalent, so the guide selects the lines from a temporary table.</li>
+    </ul>
+  </section>
+</main>
+<script>
+function copy(btn){
+  var text = btn.nextElementSibling.innerText;
+  if(navigator.clipboard){
+    navigator.clipboard.writeText(text).then(function(){
+      btn.textContent = "Copied";
+      setTimeout(function(){ btn.textContent = "Copy"; }, 1500);
+    }, function(){ btn.textContent = "Select and copy manually"; });
+  }
+}
+</script>
+</body>
+</html>
